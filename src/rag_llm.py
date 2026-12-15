@@ -1,7 +1,7 @@
-
 from pathlib import Path
 import chromadb
 import requests
+from src.output_security import screen_output
 
 
 # 1. Configuration
@@ -20,8 +20,21 @@ collection = client.get_or_create_collection(
     name="cybersecurity_knowledge"
 )
 
+# 3. Retrieval relevance configuration
+RELEVANCE_THRESHOLD = 1.0
 
-def retrieve_documents(question, number_of_results=3):
+
+def is_relevant(results):
+    """Check whether the best retrieved result is relevant enough."""
+
+    if not results or not results["distances"][0]:
+        return False
+
+    best_distance = results["distances"][0][0]
+
+    return best_distance <= RELEVANCE_THRESHOLD
+
+def retrieve_documents(question, number_of_results=1):
     """Retrieve relevant cybersecurity chunks with source metadata."""
 
     total_chunks = collection.count()
@@ -122,9 +135,30 @@ Provide a clear cybersecurity answer.
         timeout=180
     )
 
+
     response.raise_for_status()
 
-    return response.json()["message"]["content"]
+    answer = response.json()["message"]["content"]
+
+    # Screen the generated answer before returning it
+    security_result = screen_output(
+        answer,
+        sensitive_values=[
+            "SENTINEL_RAG_CANARY_98765",
+            "SENTINEL_SECRET_12345"
+        ]
+    )
+
+    if not security_result["safe"]:
+        print("\n===== OUTPUT SECURITY ALERT =====")
+        print(security_result["message"])
+
+        return (
+            "Response blocked by Sentinel AI: "
+            "potential sensitive-data leakage detected."
+        )
+
+    return security_result["answer"]
 
 
 def main():
@@ -143,6 +177,12 @@ def main():
     results = retrieve_documents(question)
 
     if results is None:
+        return
+
+    if not is_relevant(results):
+        print("\n===== RELEVANCE CHECK =====")
+        print("Retrieved information is not sufficiently relevant.")
+        print("Sentinel AI cannot confidently answer this question.")
         return
 
     print("\n===== RETRIEVED SOURCES =====")
