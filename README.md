@@ -1,100 +1,143 @@
 # Sentinel AI – Secure RAG & MCP Cybersecurity Assistant
 
-**Sentinel AI** is a Python-based cybersecurity assistant combining Retrieval-Augmented Generation (RAG), a locally running Large Language Model (LLM), and the Model Context Protocol (MCP).
+**Sentinel AI** is a security-focused AI cybersecurity assistant that combines Retrieval-Augmented Generation (RAG), a locally hosted Large Language Model (LLM), the Model Context Protocol (MCP), and a web-based security dashboard.
 
-The project explores how AI can support defensive cybersecurity analysis while incorporating security-aware prompting, controlled tool access, retrieval filtering, output screening, and automated security testing.
+The project explores how AI can support defensive cybersecurity analysis through intelligent knowledge retrieval, authentication-log analysis, controlled tool access, and security-aware response screening.
 
-## Project Objectives
+Built with Python, FastAPI, React, ChromaDB, and Ollama, Sentinel AI is designed as a local-first cybersecurity engineering and AI security portfolio project.
 
-- Build a cybersecurity knowledge assistant using RAG.
-- Integrate a locally running LLM using Ollama.
-- Analyze authentication logs and identify suspicious login activity.
-- Expose approved security-analysis functions through an MCP server.
-- Implement retrieval relevance filtering.
-- Test selected AI security risks, including prompt injection and sensitive-data leakage.
-- Build a foundation for a future API and web interface.
+## Project Overview
+
+Sentinel AI brings together four main capabilities:
+
+- **AI Cybersecurity Assistant:** Retrieves relevant cybersecurity guidance from a local knowledge base and generates answers using a local LLM.
+- **Security Log Analysis:** Examines authentication logs and identifies suspicious login activity.
+- **MCP Integration:** Exposes approved read-only security-analysis functions through MCP.
+- **Web Dashboard:** Provides a React-based interface for viewing security activity and interacting with the AI assistant.
+
+## Architecture
+
+```text
+                 SENTINEL AI
+                      |
+          +-----------+-----------+
+          |                       |
+     React Frontend          FastAPI Backend
+          |                       |
+          |              +--------+--------+
+          |              |        |        |
+          |             RAG    Security   API
+          |              |     Analyzer  Routes
+          |              |
+          |        +-----+------+
+          |        |            |
+          |     ChromaDB      Ollama
+          |        |            |
+          |   Knowledge Base  Qwen3 1.7B
+          |
+          +---------------------------
+
+             MCP Security Server
+                      |
+             Read-only Security Tools
+                      |
+              Authentication Logs
+```
+
+### RAG workflow
+
+1. Cybersecurity Markdown documents are ingested.
+2. Documents are divided into manageable sections and chunks.
+3. ChromaDB stores document embeddings and metadata.
+4. User questions trigger semantic document retrieval.
+5. A relevance gate filters insufficiently relevant results.
+6. Relevant context is passed to the local Qwen3 model through Ollama.
+7. Generated responses pass through output security screening.
+
+Retrieved documents are treated as untrusted reference material rather than instructions.
+
+## Key Features
+
+### 1. AI Cybersecurity Assistant
+
+- Retrieves cybersecurity information from a local knowledge base.
+- Uses ChromaDB for semantic search.
+- Integrates a locally hosted Qwen3 1.7B model through Ollama.
+- Applies a retrieval relevance threshold.
+- Returns source information with generated answers.
+- Includes safeguards against selected malicious instructions in retrieved documents.
+
+### 2. Security Log Analyzer
+
+- Reads authentication logs in JSONL format.
+- Counts failed login attempts by source IP.
+- Classifies suspicious sources as HIGH or LOW risk.
+- Uses a configurable failed-login threshold.
+- Handles malformed records and missing log files.
+- Returns structured security findings.
+
+### 3. MCP Security Integration
+
+The MCP server exposes two read-only security tools:
+
+| Tool | Description |
+|---|---|
+| `analyze_auth_logs_tool` | Analyzes authentication logs and returns security findings. |
+| `get_security_summary` | Provides a summary of security events and risk classifications. |
+
+The MCP client connects to the server, discovers available tools, and invokes the approved security functions.
+
+### 4. AI Output Security
+
+- Screens generated answers for configured sensitive strings.
+- Blocks responses containing known test secrets.
+- Uses canary values for simulated data-leakage testing.
+- Applies output screening after LLM generation.
+
+The current implementation uses exact-string matching and is not a comprehensive Data Loss Prevention solution.
+
+### 5. Web Dashboard
+
+- React-based cybersecurity dashboard.
+- Security overview and authentication-log metrics.
+- Recent security activity.
+- Platform service status.
+- AI Assistant interface for cybersecurity questions.
+- Markdown-formatted AI responses.
+- Source information displayed with generated answers.
+- Backend availability monitoring.
 
 ## Technology Stack
 
 | Category | Technologies |
 |---|---|
 | Programming Language | Python 3.12 |
+| Frontend | React, JavaScript, CSS |
+| Frontend Build Tool | Vite |
+| Backend | FastAPI |
 | LLM Runtime | Ollama |
 | Language Model | Qwen3 1.7B |
 | Vector Database | ChromaDB |
-| AI Architecture | Retrieval-Augmented Generation (RAG) |
-| Tool Integration | Model Context Protocol (MCP) |
-| API Integration | Requests |
+| AI Architecture | Retrieval-Augmented Generation |
+| Tool Integration | Model Context Protocol |
+| API Communication | HTTP / Requests |
 | Testing | Pytest |
-| Environment Configuration | python-dotenv |
-| Development Environment | macOS |
-
-## Architecture Overview
-
-Sentinel AI currently consists of four main components.
-
-### 1. Cybersecurity Knowledge Assistant (RAG)
-
-- Ingests Markdown cybersecurity documents.
-- Splits documents into sections and manageable chunks.
-- Stores document embeddings and metadata in ChromaDB.
-- Retrieves relevant information using semantic search.
-- Uses a relevance threshold to reject insufficiently relevant results.
-- Passes retrieved context to the local Qwen3 model through Ollama.
-- Treats retrieved documents as untrusted reference material.
-
-### 2. Security Log Analyzer
-
-- Reads authentication logs in JSONL format.
-- Counts failed login attempts by source IP address.
-- Classifies sources as HIGH or LOW risk using a configurable threshold.
-- Handles malformed JSON records and missing source IP addresses.
-- Returns structured security findings.
-
-### 3. MCP Security Server
-
-The MCP server exposes approved security-analysis functions to MCP clients.
-
-Available tools:
-
-- `analyze_auth_logs_tool` – Analyzes authentication logs and returns findings.
-- `get_security_summary` – Provides a summary of suspicious sources and risk classifications.
-
-Both tools currently use read-only access to the sample authentication log.
-
-### 4. AI Output Security
-
-- Checks generated responses for known sensitive values.
-- Blocks responses containing configured test secrets.
-- Uses canary strings to test sensitive-data leakage.
-- Adds an output-screening layer after LLM generation.
-
-The current implementation uses exact-string matching and is not a complete Data Loss Prevention (DLP) solution.
-
-## Security Features
-
-| Feature | Purpose |
-|---|---|
-| Untrusted Context Handling | Treats retrieved documents as untrusted reference data |
-| Prompt Injection Testing | Tests selected malicious-document scenarios |
-| Retrieval Relevance Gate | Rejects results above a configured distance threshold |
-| Output Screening | Blocks responses containing known sensitive strings |
-| Canary Detection | Tests whether configured test secrets appear in responses |
-| MCP Tool Controls | Exposes approved read-only security tools |
+| Version Control | Git and GitHub |
 
 ## Project Structure
 
 ```text
 Sentinel-AI/
-│
+|
 ├── data/
 │   └── cybersecurity/
 │       └── incident_response.md
-│
+|
 ├── logs/
 │   └── sample_auth.jsonl
-│
+|
 ├── src/
+│   ├── api.py
 │   ├── document_ingestion.py
 │   ├── security_analyzer.py
 │   ├── rag_search.py
@@ -103,15 +146,28 @@ Sentinel-AI/
 │   ├── prompt_injection_test.py
 │   ├── mcp_server.py
 │   └── mcp_client_test.py
-│
+|
 ├── tests/
+│   ├── test_api.py
 │   ├── test_security_analyzer.py
 │   ├── test_prompt_injection.py
 │   ├── test_mcp_security.py
 │   ├── test_output_security.py
 │   ├── test_rag_security.py
 │   └── test_retrieval_gate.py
-│
+|
+├── frontend/
+│   ├── public/
+│   ├── src/
+│   │   ├── assets/
+│   │   ├── App.jsx
+│   │   ├── App.css
+│   │   ├── index.css
+│   │   └── main.jsx
+│   ├── package.json
+│   ├── package-lock.json
+│   └── vite.config.js
+|
 ├── requirements.txt
 ├── .gitignore
 └── README.md
@@ -121,52 +177,96 @@ Sentinel-AI/
 
 ### Prerequisites
 
+Install the following before running the project:
+
 - Python 3.12
+- Node.js and npm
 - Ollama
 - Git
-- macOS, Linux, or another compatible Python environment
 
 ### 1. Clone the repository
 
 ```bash
-git clone YOUR_GITHUB_REPOSITORY_URL
+git clone https://github.com/joshivivek726-lgtm/Sentinel-AI.git
+
 cd Sentinel-AI
 ```
 
-Replace `YOUR_GITHUB_REPOSITORY_URL` with the actual repository URL after publication.
-
-### 2. Create a virtual environment
+### 2. Create and activate a Python virtual environment
 
 ```bash
 python3 -m venv venv
+
 source venv/bin/activate
 ```
 
-### 3. Install dependencies
+### 3. Install Python dependencies
 
 ```bash
 python -m pip install -r requirements.txt
 ```
 
-### 4. Download the local language model
+### 4. Install and start Ollama
+
+Download Ollama from:
+
+https://ollama.com/
+
+Download the configured model:
 
 ```bash
 ollama pull qwen3:1.7b
 ```
 
-Ensure Ollama is running before executing the RAG application.
+Ensure the Ollama service is running before using the AI assistant.
 
 ### 5. Ingest cybersecurity documents
+
+From the project root:
 
 ```bash
 python -m src.document_ingestion
 ```
 
-This processes the Markdown knowledge documents and stores their chunks in ChromaDB.
+This processes the cybersecurity Markdown documents and stores their chunks in the local ChromaDB collection.
 
-## Running the Project
+## Running Sentinel AI
 
-Run commands from the project root directory.
+### 1. Start the FastAPI backend
+
+From the project root:
+
+```bash
+python -m uvicorn src.api:app --reload --port 8001
+```
+
+API documentation:
+
+http://127.0.0.1:8001/docs
+
+### 2. Start the React frontend
+
+Open a separate Terminal window:
+
+```bash
+cd Sentinel-AI/frontend
+
+npm install
+
+npm run dev
+```
+
+Open the local frontend URL displayed by Vite in your Terminal.
+
+### 3. Use the AI Assistant
+
+Open the dashboard and enter a cybersecurity question, for example:
+
+> What should an incident responder do after detecting repeated failed login attempts?
+
+The assistant retrieves relevant information from the cybersecurity knowledge base and generates a response using the local LLM.
+
+## Additional Project Commands
 
 ### Security Log Analyzer
 
@@ -186,85 +286,102 @@ python -m src.rag_search
 python -m src.rag_llm
 ```
 
-### MCP Server and Client Test
+### MCP Client and Server Test
 
 ```bash
 python -m src.mcp_client_test
 ```
 
-The MCP client launches the server through a local standard-input/output connection and discovers its available tools.
+## Automated Security Testing
 
-## Security Testing
+Testing is an important part of Sentinel AI.
 
-Security testing is an important part of Sentinel AI.
+The automated test suite covers:
 
-Current automated tests cover:
-
-- Invalid authentication log records.
-- Failed-login risk classification.
-- Safe handling of missing log files.
+- Authentication-log analysis and risk classification.
+- Invalid and missing log records.
+- FastAPI endpoint behavior.
+- API error handling.
 - MCP tool registration and security summaries.
-- Prompt-injection scenarios using controlled test documents.
+- Prompt-injection scenarios.
+- Malicious retrieved-document testing.
 - Sensitive-data and canary-string detection.
-- RAG output screening against simulated secret leakage.
-- Retrieval relevance acceptance and rejection.
+- Output security screening.
+- Retrieval relevance filtering.
 - Empty retrieval results.
+- Rejection of responses blocked by output screening.
 
-### Run the automated test suite
+Run all Python tests:
 
 ```bash
 python -m pytest -v
 ```
 
-### Current Test Results
+### Verified Test Results
 
-**17 automated tests passed.**
+**25 tests passed.**
 
-The test suite validates selected functional and security scenarios. Passing tests do not establish complete protection against all prompt-injection attacks, data leakage, or production security risks.
+The React production build was also successfully verified using:
 
-## Security Considerations
+```bash
+npm run build
+```
 
-- Sample authentication logs use synthetic data and documentation-only IP addresses.
-- MCP tools currently provide read-only access to the approved sample log.
-- The failed-login threshold is configurable and is an educational demonstration, not a universal security policy.
-- Retrieved documents are treated as untrusted context in the LLM prompting approach.
-- The retrieval distance threshold is experimental and requires further evaluation.
-- Output screening currently detects configured exact-string matches, not arbitrary or obfuscated secrets.
-- Prompt-injection testing covers selected scenarios and should be expanded.
-- The project is a learning and portfolio prototype, not a production-ready security monitoring platform.
+These results demonstrate successful execution of the tested scenarios. They do not establish comprehensive protection against all security threats.
+
+## Security Considerations and Limitations
+
+Sentinel AI is an educational and portfolio-oriented prototype.
+
+Important considerations:
+
+- Authentication-log examples use synthetic data.
+- MCP tools currently provide read-only access to approved sample logs.
+- Retrieved documents are treated as untrusted context, but prompt wording alone cannot guarantee protection against prompt injection.
+- Output screening detects configured exact-string matches, not arbitrary or obfuscated secrets.
+- Retrieval distance thresholds are experimental and require further evaluation.
+- Model-generated answers may contain unsupported information despite retrieval and prompting safeguards.
+- The project does not currently implement production-grade authentication, authorization, monitoring, or deployment hardening.
+
+The project should not be used as a production security monitoring platform without additional engineering, validation, and security review.
 
 ## Current Development Status
 
-### Implemented
+**Implemented**
 
-- Authentication log analysis.
-- Markdown cybersecurity document ingestion.
-- Section-aware document chunking.
-- RAG retrieval using ChromaDB.
+- Cybersecurity document ingestion.
+- ChromaDB-based RAG retrieval.
 - Local LLM integration using Ollama.
 - Retrieval relevance filtering.
+- Authentication-log security analysis.
 - MCP server and client integration.
-- Prompt-injection testing.
+- Prompt-injection security testing.
 - Sensitive-data output screening.
-- Automated security and functional tests.
+- FastAPI backend and API testing.
+- React cybersecurity dashboard.
+- AI Assistant frontend integration.
+- Automated test suite with 25 passing tests.
 
-### Planned Improvements
+**Potential Future Improvements**
 
-- Expand cybersecurity document ingestion.
-- Improve RAG retrieval evaluation.
-- Strengthen MCP input validation and tool-access controls.
-- Develop a FastAPI backend.
-- Build a React-based user interface.
-- Add API authentication and authorization.
-- Improve reporting and security observability.
-- Explore deployment options.
+- Expand cybersecurity knowledge sources.
+- Improve retrieval evaluation and answer grounding.
+- Strengthen adversarial prompt-injection defenses.
+- Add authentication and authorization.
+- Improve MCP tool-access controls.
+- Expand security reporting and observability.
+- Evaluate deployment and operational security.
 
 ## Project Goal
 
-The goal of Sentinel AI is to explore the intersection of **Artificial Intelligence, Retrieval-Augmented Generation, Model Context Protocol, and Cybersecurity** through a practical, security-focused engineering project.
+Sentinel AI explores the intersection of **Artificial Intelligence, LLM Security, Retrieval-Augmented Generation, Model Context Protocol, and Defensive Cybersecurity Automation**.
+
+The objective is to build practical experience developing AI-powered cybersecurity applications while understanding the security risks and engineering controls involved.
 
 ---
 
 **Project:** Sentinel AI
 **Focus:** AI Security | RAG | MCP | Cybersecurity Automation
-**Status:** In Development
+**Status:** Active development – local portfolio prototype
+
+**Repository:** https://github.com/joshivivek726-lgtm/Sentinel-AI
