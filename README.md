@@ -15,34 +15,82 @@ Sentinel AI brings together four main capabilities:
 - **MCP Integration:** Exposes approved read-only security-analysis functions through MCP.
 - **Web Dashboard:** Provides a React-based interface for viewing security activity and interacting with the AI assistant.
 
-## Architecture
 
-```text
-                 SENTINEL AI
-                      |
-          +-----------+-----------+
-          |                       |
-     React Frontend          FastAPI Backend
-          |                       |
-          |              +--------+--------+
-          |              |        |        |
-          |             RAG    Security   API
-          |              |     Analyzer  Routes
-          |              |
-          |        +-----+------+
-          |        |            |
-          |     ChromaDB      Ollama
-          |        |            |
-          |   Knowledge Base  Qwen3 1.7B
-          |
-          +---------------------------
 
-             MCP Security Server
-                      |
-             Read-only Security Tools
-                      |
-              Authentication Logs
+## System Architecture
+
+```mermaid
+flowchart TB
+
+    USER(["User"])
+
+    subgraph FRONTEND["Frontend"]
+        DASH["React Security Dashboard"]
+        ASSIST["AI Assistant"]
+    end
+
+    subgraph BACKEND["FastAPI Backend"]
+        API["REST API"]
+        LOG_ANALYZER["Security Log Analyzer"]
+        RAG["RAG Orchestrator"]
+        OUTPUT["Output Security Screening"]
+    end
+
+    subgraph AI["AI and Knowledge Layer"]
+        CHROMA[("ChromaDB Vector Database")]
+        LLM["Ollama - Qwen3 1.7B"]
+        INGEST["Document Ingestion"]
+    end
+
+    subgraph STORAGE["Data Sources"]
+        DOCS["Cybersecurity Markdown Documents"]
+        AUTHLOGS[("Authentication JSONL Logs")]
+    end
+
+    subgraph MCP["MCP Integration"]
+        CLIENT["MCP Client"]
+        SERVER["MCP Server"]
+        TOOLS["Read-only Security Tools"]
+    end
+
+    USER --> DASH
+    DASH --> ASSIST
+    DASH --> API
+    ASSIST --> API
+
+    API --> LOG_ANALYZER
+    API --> RAG
+
+    AUTHLOGS --> LOG_ANALYZER
+
+    DOCS --> INGEST
+    INGEST --> CHROMA
+
+    RAG -->|"Semantic retrieval"| CHROMA
+    CHROMA -->|"Relevant context"| RAG
+    RAG --> LLM
+    LLM --> OUTPUT
+    OUTPUT -->|"Screened response"| API
+    API --> DASH
+
+    CLIENT <-->|"MCP communication"| SERVER
+    SERVER --> TOOLS
+    TOOLS --> LOG_ANALYZER
+
+    classDef frontend fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+    classDef backend fill:#dcfce7,stroke:#16a34a,color:#14532d
+    classDef ai fill:#f3e8ff,stroke:#9333ea,color:#581c87
+    classDef storage fill:#fef3c7,stroke:#d97706,color:#78350f
+    classDef mcp fill:#fce7f3,stroke:#db2777,color:#831843
+
+    class DASH,ASSIST frontend
+    class API,LOG_ANALYZER,RAG,OUTPUT backend
+    class CHROMA,LLM,INGEST ai
+    class DOCS,AUTHLOGS storage
+    class CLIENT,SERVER,TOOLS mcp
 ```
+
+
 
 ### RAG workflow
 
