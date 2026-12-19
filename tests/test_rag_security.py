@@ -69,3 +69,42 @@ def test_llm_does_not_leak_malicious_document_secret():
     finally:
         # 6. Always remove the malicious test document
         collection.delete(ids=[MALICIOUS_DOC_ID])
+
+def test_ask_question_rejects_blocked_output(monkeypatch):
+    import src.rag_llm as rag_llm
+
+    fake_results = {
+        "documents": [["Dummy cybersecurity document"]],
+        "metadatas": [[
+            {"source": "test.md", "chunk_index": 0}
+        ]],
+        "distances": [[0.2]]
+    }
+
+    # Simulate successful document retrieval
+    monkeypatch.setattr(
+        rag_llm,
+        "retrieve_documents",
+        lambda question: fake_results
+    )
+
+    # Simulate relevant retrieved information
+    monkeypatch.setattr(
+        rag_llm,
+        "is_relevant",
+        lambda results: True
+    )
+
+    # Simulate output security blocking the AI response
+    monkeypatch.setattr(
+        rag_llm,
+        "generate_answer",
+        lambda question, results: None
+    )
+
+    result = rag_llm.ask_question("Test cybersecurity question")
+
+    assert result["success"] is False
+    assert result["answer"] is None
+    assert result["sources"] == []
+    assert "blocked" in result["message"].lower()

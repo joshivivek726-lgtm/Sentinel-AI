@@ -63,7 +63,6 @@ def generate_answer(question, results):
     context_parts = []
 
     for index, document in enumerate(documents):
-
         source = metadatas[index]["source"]
 
         context_parts.append(
@@ -135,7 +134,6 @@ Provide a clear cybersecurity answer.
         timeout=180
     )
 
-
     response.raise_for_status()
 
     answer = response.json()["message"]["content"]
@@ -152,13 +150,69 @@ Provide a clear cybersecurity answer.
     if not security_result["safe"]:
         print("\n===== OUTPUT SECURITY ALERT =====")
         print(security_result["message"])
-
-        return (
-            "Response blocked by Sentinel AI: "
-            "potential sensitive-data leakage detected."
-        )
+        return None
 
     return security_result["answer"]
+
+def ask_question(question):
+    """Answer a cybersecurity question using secure RAG retrieval."""
+
+    results = retrieve_documents(question)
+
+    if results is None:
+        return {
+            "success": False,
+            "answer": None,
+            "sources": [],
+            "message": "The cybersecurity knowledge base is empty."
+        }
+
+    if not is_relevant(results):
+        return {
+            "success": False,
+            "answer": None,
+            "sources": [],
+            "message": (
+                "Retrieved information is not sufficiently relevant "
+                "to answer this question confidently."
+            )
+        }
+
+    answer = generate_answer(question, results)
+
+    # Reject responses blocked by output security screening
+    if answer is None:
+        return {
+            "success": False,
+            "answer": None,
+            "sources": [],
+            "message": (
+                "Response blocked by Sentinel AI: "
+                "potential sensitive-data leakage detected."
+            )
+        }
+
+    sources = []
+
+    for index, metadata in enumerate(results["metadatas"][0]):
+        sources.append({
+            "source": metadata.get("source", "Unknown"),
+            "chunk_index": metadata.get("chunk_index"),
+            "distance": round(
+                results["distances"][0][index], 4
+            )
+        })
+
+    return {
+        "success": True,
+        "answer": answer,
+        "sources": sources,
+        "message": "Answer generated successfully."
+    }
+
+
+
+
 
 
 def main():
