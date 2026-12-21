@@ -3,6 +3,7 @@ import json
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
+from src.threat_intelligence import mock_threat_lookup
 
 
 # Project directories
@@ -28,7 +29,7 @@ def calculate_file_hash(file_path):
     return sha256.hexdigest()
 
 
-def create_investigation_record():
+def create_investigation_record(ip_address=None):
     """Create and save an investigation evidence record."""
 
     if not LOG_FILE.is_file():
@@ -38,18 +39,22 @@ def create_investigation_record():
 
     investigation_id = generate_investigation_id()
     evidence_hash = calculate_file_hash(LOG_FILE)
+    threat_intelligence = None
+
+    if ip_address is not None:
+        threat_intelligence = mock_threat_lookup(ip_address)
 
     record = {
-        "investigation_id": investigation_id,
-        "created_at": datetime.now(timezone.utc).isoformat(),
-        "status": "OPEN",
-        "evidence": {
-            "filename": LOG_FILE.name,
-            "sha256": evidence_hash,
-            "hash_algorithm": "SHA-256"
-        }
-    }
-
+    "investigation_id": investigation_id,
+    "created_at": datetime.now(timezone.utc).isoformat(),
+    "status": "OPEN",
+    "evidence": {
+        "filename": LOG_FILE.name,
+        "sha256": evidence_hash,
+        "hash_algorithm": "SHA-256"
+    },
+    "threat_intelligence": threat_intelligence
+}
     record_path = INVESTIGATION_DIR / f"{investigation_id}.json"
 
     with record_path.open("x", encoding="utf-8") as file:

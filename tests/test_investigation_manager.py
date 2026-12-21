@@ -128,3 +128,44 @@ def test_missing_evidence_file(tmp_path, monkeypatch):
     assert result["success"] is True
     assert result["integrity_verified"] is False
     assert result["message"] == "Evidence file is missing."
+def test_investigation_includes_threat_intelligence(
+    tmp_path, monkeypatch
+):
+    setup_test_files(tmp_path, monkeypatch)
+
+    record = investigation_manager.create_investigation_record(
+        "8.8.8.8"
+    )
+
+    threat_data = record["threat_intelligence"]
+
+    assert threat_data["valid"] is True
+    assert threat_data["lookup_performed"] is True
+    assert threat_data["threat_level"] == "LOW"
+
+
+def test_investigation_skips_private_ip_lookup(
+    tmp_path, monkeypatch
+):
+    setup_test_files(tmp_path, monkeypatch)
+
+    record = investigation_manager.create_investigation_record(
+        "192.168.1.10"
+    )
+
+    threat_data = record["threat_intelligence"]
+
+    assert threat_data["valid"] is True
+    assert threat_data["lookup_performed"] is False
+    assert threat_data["threat_level"] == "UNKNOWN"
+
+
+def test_investigation_without_ip_preserves_existing_behavior(
+    tmp_path, monkeypatch
+):
+    setup_test_files(tmp_path, monkeypatch)
+
+    record = investigation_manager.create_investigation_record()
+
+    assert record["status"] == "OPEN"
+    assert record["threat_intelligence"] is None
