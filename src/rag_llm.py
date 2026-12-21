@@ -148,12 +148,14 @@ Provide a clear cybersecurity answer.
     )
 
     if not security_result["safe"]:
-        print("\n===== OUTPUT SECURITY ALERT =====")
-        print(security_result["message"])
-        return None
+     print("\n===== OUTPUT SECURITY ALERT =====")
+    print(security_result["message"])
 
-    return security_result["answer"]
-
+    return (
+        "Response blocked by Sentinel AI. "
+        "Potential sensitive-data leakage detected. "
+        "Please investigate the security alert."
+    )
 def ask_question(question):
     """Answer a cybersecurity question using secure RAG retrieval."""
 
@@ -179,9 +181,10 @@ def ask_question(question):
         }
 
     answer = generate_answer(question, results)
-
     # Reject responses blocked by output security screening
-    if answer is None:
+    if answer is None or answer.startswith(
+    "Response blocked by Sentinel AI."
+):
         return {
             "success": False,
             "answer": None,
