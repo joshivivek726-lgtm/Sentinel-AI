@@ -3,8 +3,11 @@ import json
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
-from src.threat_intelligence import mock_threat_lookup
 
+from src.threat_intelligence import (
+    abuseipdb_lookup,
+    mock_threat_lookup
+)
 
 # Project directories
 PROJECT_DIR = Path(__file__).resolve().parent.parent
@@ -19,7 +22,6 @@ def generate_investigation_id():
 
 def calculate_file_hash(file_path):
     """Calculate the SHA-256 hash of an evidence file."""
-
     sha256 = hashlib.sha256()
 
     with Path(file_path).open("rb") as file:
@@ -29,7 +31,10 @@ def calculate_file_hash(file_path):
     return sha256.hexdigest()
 
 
-def create_investigation_record(ip_address=None):
+def create_investigation_record(
+    ip_address=None,
+    use_live_threat_intelligence=False
+):
     """Create and save an investigation evidence record."""
 
     if not LOG_FILE.is_file():
@@ -42,19 +47,23 @@ def create_investigation_record(ip_address=None):
     threat_intelligence = None
 
     if ip_address is not None:
-        threat_intelligence = mock_threat_lookup(ip_address)
+        if use_live_threat_intelligence:
+            threat_intelligence = abuseipdb_lookup(ip_address)
+        else:
+            threat_intelligence = mock_threat_lookup(ip_address)
 
     record = {
-    "investigation_id": investigation_id,
-    "created_at": datetime.now(timezone.utc).isoformat(),
-    "status": "OPEN",
-    "evidence": {
-        "filename": LOG_FILE.name,
-        "sha256": evidence_hash,
-        "hash_algorithm": "SHA-256"
-    },
-    "threat_intelligence": threat_intelligence
-}
+        "investigation_id": investigation_id,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "status": "OPEN",
+        "evidence": {
+            "filename": LOG_FILE.name,
+            "sha256": evidence_hash,
+            "hash_algorithm": "SHA-256"
+        },
+        "threat_intelligence": threat_intelligence
+    }
+
     record_path = INVESTIGATION_DIR / f"{investigation_id}.json"
 
     with record_path.open("x", encoding="utf-8") as file:
@@ -87,7 +96,6 @@ def verify_evidence_integrity(investigation_id):
         }
 
     current_hash = calculate_file_hash(evidence_path)
-
     integrity_verified = original_hash == current_hash
 
     return {
@@ -105,7 +113,6 @@ def verify_evidence_integrity(investigation_id):
 
 
 if __name__ == "__main__":
-
     try:
         record = create_investigation_record()
 
@@ -114,7 +121,6 @@ if __name__ == "__main__":
         print("Status:", record["status"])
         print("Evidence file:", record["evidence"]["filename"])
         print("SHA-256:", record["evidence"]["sha256"])
-
         print("\nInvestigation record saved successfully.")
 
     except (OSError, ValueError) as error:

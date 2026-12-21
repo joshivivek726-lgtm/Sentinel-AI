@@ -169,3 +169,82 @@ def test_investigation_without_ip_preserves_existing_behavior(
 
     assert record["status"] == "OPEN"
     assert record["threat_intelligence"] is None
+
+
+def test_investigation_uses_mock_lookup_by_default(
+    tmp_path, monkeypatch
+):
+    setup_test_files(tmp_path, monkeypatch)
+
+    mock_called = []
+
+    def fake_mock_lookup(ip_address):
+        mock_called.append(ip_address)
+        return {
+            "valid": True,
+            "lookup_performed": True,
+            "threat_level": "LOW"
+        }
+
+    def unexpected_live_lookup(ip_address):
+        pytest.fail("Live AbuseIPDB lookup should not run by default.")
+
+    monkeypatch.setattr(
+        investigation_manager,
+        "mock_threat_lookup",
+        fake_mock_lookup
+    )
+
+    monkeypatch.setattr(
+        investigation_manager,
+        "abuseipdb_lookup",
+        unexpected_live_lookup
+    )
+
+    record = investigation_manager.create_investigation_record(
+        "8.8.8.8"
+    )
+
+    assert mock_called == ["8.8.8.8"]
+    assert record["threat_intelligence"]["threat_level"] == "LOW"
+
+
+def test_investigation_uses_live_lookup_when_enabled(
+    tmp_path, monkeypatch
+):
+    setup_test_files(tmp_path, monkeypatch)
+
+    live_called = []
+
+    def fake_live_lookup(ip_address):
+        live_called.append(ip_address)
+        return {
+            "valid": True,
+            "lookup_performed": True,
+            "threat_level": "HIGH",
+            "provider": "AbuseIPDB"
+        }
+
+    def unexpected_mock_lookup(ip_address):
+        pytest.fail("Mock lookup should not run when live lookup is enabled.")
+
+    monkeypatch.setattr(
+        investigation_manager,
+        "abuseipdb_lookup",
+        fake_live_lookup
+    )
+
+    monkeypatch.setattr(
+        investigation_manager,
+        "mock_threat_lookup",
+        unexpected_mock_lookup
+    )
+
+    record = investigation_manager.create_investigation_record(
+        "8.8.8.8",
+        use_live_threat_intelligence=True
+    )
+
+    assert live_called == ["8.8.8.8"]
+    assert record["threat_intelligence"]["provider"] == "AbuseIPDB"
+    assert record["threat_intelligence"]["threat_level"] == "HIGH"
