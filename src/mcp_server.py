@@ -11,20 +11,17 @@ mcp = MCPServer("Sentinel-AI-Security-Server")
 def analyze_auth_logs_tool() -> dict:
     """
     Analyze the approved authentication log file.
-
-    Returns failed login counts and risk classifications.
+    Returns failed login counts, MFA findings, and risk classifications.
     This tool has read-only access.
     """
-
     return analyze_auth_logs()
 
 
 @mcp.tool()
 def get_security_summary() -> dict:
     """
-    Return a summary of authentication security findings.
+    Return a summary of authentication and MFA security findings.
     """
-
     report = analyze_auth_logs()
 
     if not report["success"]:
@@ -48,7 +45,12 @@ def get_security_summary() -> dict:
         "total_suspicious_sources": len(findings),
         "high_risk_sources": len(high_risk),
         "low_risk_sources": len(low_risk),
-        "findings": findings
+        "findings": findings,
+
+        # MFA monitoring
+        "total_mfa_failed": report["total_mfa_failed"],
+        "total_mfa_successful": report["total_mfa_successful"],
+        "mfa_findings": report["mfa_findings"],
     }
 
 

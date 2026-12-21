@@ -1,0 +1,10 @@
+{
+    "investigation_id": "INV-9C11F731198D",
+    "created_at": "2026-12-21T14:23:10.377173+00:00",
+    "status": "OPEN",
+    "evidence": {
+        "filename": "sample_auth.jsonl",
+        "sha256": "86b4cb4f5db4bfe862e88909062f0b10a4646574c42dd78fd24af143251fc6de",
+        "hash_algorithm": "SHA-256"
+    }
+}

@@ -31,18 +31,17 @@ def test_mcp_tools_are_registered():
     asyncio.run(check_tools())
 
 
+
 def test_mcp_security_summary():
     """Verify that the MCP security summary is accurate."""
 
     async def check_summary():
-
         server_parameters = StdioServerParameters(
             command=sys.executable,
             args=["-m", "src.mcp_server"]
         )
 
         async with Client(server_parameters) as client:
-
             result = await client.call_tool(
                 "get_security_summary",
                 {}
@@ -50,18 +49,20 @@ def test_mcp_security_summary():
 
             assert result.is_error is False
 
-            # MCP SDK returns this result as text content.
-            import json
-
             response = json.loads(result.content[0].text)
 
             assert response["success"] is True
-            assert response["total_events"] == 8
+            assert response["total_events"] == 12
             assert response["total_suspicious_sources"] == 2
             assert response["high_risk_sources"] == 1
             assert response["low_risk_sources"] == 1
 
+            # Verify MFA monitoring.
+            assert response["total_mfa_failed"] == 3
+            assert response["total_mfa_successful"] == 1
+
     asyncio.run(check_summary())
+
 
 
 def test_mcp_handles_missing_log_file_safely():

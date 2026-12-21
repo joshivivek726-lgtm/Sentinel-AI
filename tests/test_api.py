@@ -27,9 +27,14 @@ def test_analyze_logs_endpoint():
     data = response.json()
 
     assert data["success"] is True
-    assert data["total_events"] == 8
+    assert data["total_events"] == 12
     assert len(data["failed_login_sources"]) == 2
 
+    # Verify MFA monitoring.
+    assert data["total_mfa_failed"] == 3
+    assert data["total_mfa_successful"] == 1
+    assert len(data["mfa_findings"]) == 2
+    
 def test_ask_endpoint_success(monkeypatch):
     def mock_ask_question(question):
         return {
