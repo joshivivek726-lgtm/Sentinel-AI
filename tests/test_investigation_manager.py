@@ -143,6 +143,25 @@ def test_investigation_includes_threat_intelligence(
     assert threat_data["lookup_performed"] is True
     assert threat_data["threat_level"] == "LOW"
 
+    assert threat_data["abuse_confidence_score"] == 5
+    assert threat_data["source"] == "Mock Threat Intelligence Provider"
+    assert "lookup_timestamp" in threat_data
+
+    record_path = (
+        investigation_manager.INVESTIGATION_DIR
+        / f"{record['investigation_id']}.json"
+    )
+
+    saved_record = json.loads(
+        record_path.read_text(encoding="utf-8")
+    )
+
+    saved_threat_data = saved_record["threat_intelligence"]
+
+    assert saved_threat_data["abuse_confidence_score"] == 5
+    assert saved_threat_data["source"] == "Mock Threat Intelligence Provider"
+    assert "lookup_timestamp" in saved_threat_data
+
 
 def test_investigation_skips_private_ip_lookup(
     tmp_path, monkeypatch

@@ -1,5 +1,6 @@
 import ipaddress
 import os
+from datetime import datetime, timezone
 from pathlib import Path
 
 import requests
@@ -14,8 +15,9 @@ load_dotenv(PROJECT_DIR / ".env")
 # AbuseIPDB configuration
 ABUSEIPDB_API_URL = "https://api.abuseipdb.com/api/v2/check"
 ABUSEIPDB_API_KEY = os.getenv("ABUSEIPDB_API_KEY")
-
-
+def get_lookup_timestamp():
+    """Return the current UTC timestamp for threat intelligence records."""
+    return datetime.now(timezone.utc).isoformat()
 def validate_ip_address(ip_address):
     """
     Validate an IP address and identify its address category.
@@ -52,11 +54,12 @@ def is_safe_for_threat_lookup(ip_address):
     return result["is_global"]
 
 
+
 def mock_threat_lookup(ip_address):
-    """
-    Simulate a threat intelligence lookup without external API calls.
-    """
+    """Simulate a threat intelligence lookup without external API calls."""
+
     validation = validate_ip_address(ip_address)
+    lookup_timestamp = get_lookup_timestamp()
 
     if not validation["valid"]:
         return {
@@ -64,6 +67,9 @@ def mock_threat_lookup(ip_address):
             "valid": False,
             "lookup_performed": False,
             "threat_level": "UNKNOWN",
+            "abuse_confidence_score": None,
+            "source": "Mock Threat Intelligence Provider",
+            "lookup_timestamp": lookup_timestamp,
             "message": "Invalid IP address."
         }
 
@@ -73,6 +79,9 @@ def mock_threat_lookup(ip_address):
             "valid": True,
             "lookup_performed": False,
             "threat_level": "UNKNOWN",
+            "abuse_confidence_score": None,
+            "source": "Mock Threat Intelligence Provider",
+            "lookup_timestamp": lookup_timestamp,
             "message": "IP address is not globally routable. Lookup skipped."
         }
 
@@ -81,7 +90,9 @@ def mock_threat_lookup(ip_address):
         "valid": True,
         "lookup_performed": True,
         "threat_level": "LOW",
+        "abuse_confidence_score": 5,
         "source": "Mock Threat Intelligence Provider",
+        "lookup_timestamp": lookup_timestamp,
         "message": "Simulated lookup completed. No known threat in mock data."
     }
 
@@ -91,15 +102,18 @@ def abuseipdb_lookup(ip_address):
     Check a globally routable IP address using AbuseIPDB.
     """
 
+    lookup_timestamp = get_lookup_timestamp()
+
     # Step 1: Validate the IP address
     validation = validate_ip_address(ip_address)
-
+    
     if not validation["valid"]:
         return {
             "ip_address": ip_address,
             "valid": False,
             "lookup_performed": False,
             "threat_level": "UNKNOWN",
+            "lookup_timestamp": lookup_timestamp,
             "message": "Invalid IP address."
         }
 
@@ -110,6 +124,7 @@ def abuseipdb_lookup(ip_address):
             "valid": True,
             "lookup_performed": False,
             "threat_level": "UNKNOWN",
+            "lookup_timestamp": lookup_timestamp,
             "message": "IP address is not globally routable. Lookup skipped."
         }
 
@@ -120,6 +135,7 @@ def abuseipdb_lookup(ip_address):
             "valid": True,
             "lookup_performed": False,
             "threat_level": "UNKNOWN",
+            "lookup_timestamp": lookup_timestamp,
             "message": "AbuseIPDB API key is not configured."
         }
 
@@ -187,7 +203,9 @@ def abuseipdb_lookup(ip_address):
             "isp": data.get("isp"),
             "total_reports": data.get("totalReports"),
             "source": "AbuseIPDB",
+            "lookup_timestamp": lookup_timestamp,
             "message": "Threat intelligence lookup completed."
+
         }
 
     except requests.RequestException:
@@ -196,6 +214,7 @@ def abuseipdb_lookup(ip_address):
             "valid": True,
             "lookup_performed": False,
             "threat_level": "UNKNOWN",
+            "lookup_timestamp": lookup_timestamp,
             "message": "AbuseIPDB request failed or timed out."
         }
 
@@ -205,5 +224,6 @@ def abuseipdb_lookup(ip_address):
             "valid": True,
             "lookup_performed": False,
             "threat_level": "UNKNOWN",
+            "lookup_timestamp": lookup_timestamp,
             "message": "AbuseIPDB returned an invalid response."
         }
