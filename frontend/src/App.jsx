@@ -8,6 +8,14 @@ const API_URL = 'http://127.0.0.1:8001'
 function App() {
   const [securityData, setSecurityData] = useState(null)
   const [loading, setLoading] = useState(true)
+  const [investigations, setInvestigations] = useState([])
+  const [investigationLoading, setInvestigationLoading] = useState(true)
+  const [investigationError, setInvestigationError] = useState('')
+  const [selectedInvestigation, setSelectedInvestigation] = useState(null)
+  const [editStatus, setEditStatus] = useState('')
+  const [newNote, setNewNote] = useState('')
+  const [savingInvestigation, setSavingInvestigation] = useState(false)
+  const [investigationSaveMessage, setInvestigationSaveMessage] = useState('')
   const [error, setError] = useState('')
   const [apiStatus, setApiStatus] = useState('checking')
   const totalEvents = securityData?.total_events ?? '—'
@@ -81,6 +89,73 @@ async function handleAskQuestion(event) {
   }
 }
 
+async function handleUpdateInvestigation() {
+  if (!selectedInvestigation) return
+
+  const payload = {}
+
+  if (editStatus) {
+    payload.status = editStatus
+  }
+
+  if (newNote.trim()) {
+    payload.notes = newNote.trim()
+  }
+
+  if (Object.keys(payload).length === 0) {
+    setInvestigationSaveMessage(
+      'Please select a status or enter a note.'
+    )
+    return
+  }
+
+  setSavingInvestigation(true)
+  setInvestigationSaveMessage('')
+
+  try {
+    const response = await fetch(
+      `${API_URL}/investigations/${selectedInvestigation.investigation_id}`,
+      {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(payload)
+      }
+    )
+
+    const data = await response.json()
+
+    if (!response.ok) {
+      throw new Error(
+        data.detail || 'Unable to update investigation.'
+      )
+    }
+
+    const updatedRecord = data.investigation
+
+    setInvestigations((previous) =>
+      previous.map((record) =>
+        record.investigation_id === updatedRecord.investigation_id
+          ? updatedRecord
+          : record
+      )
+    )
+
+    setSelectedInvestigation(updatedRecord)
+    setEditStatus('')
+    setNewNote('')
+
+    setInvestigationSaveMessage(
+      'Investigation updated successfully.'
+    )
+  } catch (error) {
+    setInvestigationSaveMessage(error.message)
+  } finally {
+    setSavingInvestigation(false)
+  }
+}
+
 useEffect(() => {
   let isMounted = true
 
@@ -123,32 +198,72 @@ useEffect(() => {
   }
 }, [])
 
+    // API health check
   useEffect(() => {
-  async function checkApiHealth() {
-    try {
-      const response = await fetch(`${API_URL}/health`)
+    async function checkApiHealth() {
+      try {
+        const response = await fetch(`${API_URL}/health`)
 
-      if (!response.ok) {
-        throw new Error('API unavailable')
+        if (!response.ok) {
+          throw new Error('API unavailable')
+        }
+
+        const data = await response.json()
+
+        setApiStatus(
+          data.status === 'healthy' ? 'healthy' : 'unavailable'
+        )
+      } catch {
+        setApiStatus('unavailable')
       }
-
-      const data = await response.json()
-
-      setApiStatus(
-        data.status === 'healthy' ? 'healthy' : 'unavailable'
-      )
-    } catch {
-      setApiStatus('unavailable')
     }
-  }
 
-  checkApiHealth()
+    checkApiHealth()
 
-const intervalId = setInterval(checkApiHealth, 30000)
+    const intervalId = setInterval(checkApiHealth, 30000)
 
-return () => clearInterval(intervalId)
-}, [])
+    return () => clearInterval(intervalId)
+  }, [])
 
+  // Fetch saved security investigations
+  useEffect(() => {
+    let isMounted = true
+
+    async function fetchInvestigations() {
+      try {
+        const response = await fetch(`${API_URL}/investigations`)
+
+        if (!response.ok) {
+          throw new Error('Unable to load investigations.')
+        }
+
+        const data = await response.json()
+
+        if (!data.success) {
+          throw new Error('Investigation retrieval failed.')
+        }
+
+        if (isMounted) {
+          setInvestigations(data.investigations || [])
+          setInvestigationError('')
+        }
+      } catch (err) {
+        if (isMounted) {
+          setInvestigationError(err.message)
+        }
+      } finally {
+        if (isMounted) {
+          setInvestigationLoading(false)
+        }
+      }
+    }
+
+    fetchInvestigations()
+
+    return () => {
+      isMounted = false
+    }
+  }, [])
   return (
     <div className="app">
       <aside className="sidebar">
@@ -350,7 +465,245 @@ return () => clearInterval(intervalId)
     </div>
   )}
 </section>
+        <section className="section-heading" id="investigations">
+  <div>
+    <h2>Security Investigations</h2>
+    <p>Saved investigation records and threat intelligence findings.</p>
+  </div>
+  <span className="updated">
+    {investigations.length} RECORDS
+  </span>
+</section>
 
+<section className="panel investigations-panel">
+  {investigationLoading && (
+    <p>Loading investigation records...</p>
+  )}
+
+  {investigationError && (
+    <div className="ai-error">{investigationError}</div>
+  )}
+
+  {!investigationLoading &&
+    !investigationError &&
+    investigations.length === 0 && (
+      <p>No investigation records found.</p>
+    )}
+
+  {investigations.map((record) => {
+    const threat = record.threat_intelligence
+
+    return (
+      <article
+  className={`investigation-item ${
+    selectedInvestigation?.investigation_id === record.investigation_id
+      ? 'investigation-selected'
+      : ''
+  }`}
+    key={record.investigation_id}
+    onClick={() => setSelectedInvestigation(record)}
+    role="button"
+    tabIndex={0}
+    onKeyDown={(event) => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault()
+      setSelectedInvestigation(record)
+    }
+  }}
+>
+        <div>
+          <h3>{record.investigation_id}</h3>
+          <p>
+            Status:{' '}
+          <span
+            className={`status-badge status-${String(
+              record.status || 'unknown'
+            ).toLowerCase().replace(/_/g, '-')}`}
+           >
+             {record.status || 'UNKNOWN'}
+           </span>
+          </p>
+          <p>Created: {record.created_at}</p>
+        </div>
+
+        <div>
+          <strong>Threat Intelligence</strong>
+
+          {threat ? (
+            <>
+              <p>IP Address: {threat.ip_address}</p>
+              <p>
+                Threat Level:{' '}
+                <span
+                  className={`threat-badge threat-${String(
+                    threat.threat_level || 'unknown'
+                 ).toLowerCase()}`}
+                >
+                 {threat.threat_level || 'UNKNOWN'}
+               </span>
+             </p>
+              <p>
+                Confidence Score: {threat.abuse_confidence_score ?? 'N/A'}
+              </p>
+              <p>Provider: {threat.source}</p>
+              <p>Lookup: {threat.lookup_timestamp ?? 'N/A'}</p>
+            </>
+          ) : (
+            <p>No threat intelligence data available.</p>
+          )}
+        </div>
+
+        <div>
+          <strong>Evidence Integrity</strong>
+          <p>Algorithm: {record.evidence?.hash_algorithm}</p>
+          <p>SHA-256: {record.evidence?.sha256}</p>
+        </div>
+      </article>
+    )
+  })}
+</section>
+         {selectedInvestigation && (
+  <section className="panel investigation-details">
+    <div className="panel-heading">
+      <div>
+        <h2>Investigation Details</h2>
+        <p>Complete investigation record</p>
+      </div>
+
+      <button
+        className="details-close"
+        onClick={() => setSelectedInvestigation(null)}
+      >
+        Close
+      </button>
+    </div>
+
+    <div className="details-grid">
+      <div>
+        <strong>Investigation ID</strong>
+        <p>{selectedInvestigation.investigation_id}</p>
+      </div>
+
+      <div>
+        <strong>Status</strong>
+        <p>{selectedInvestigation.status || 'UNKNOWN'}</p>
+      </div>
+
+      <div>
+        <strong>Created At</strong>
+        <p>{selectedInvestigation.created_at || 'N/A'}</p>
+      </div>
+
+      <div>
+        <strong>IP Address</strong>
+        <p>
+          {selectedInvestigation.threat_intelligence?.ip_address || 'N/A'}
+        </p>
+      </div>
+
+      <div>
+        <strong>Threat Level</strong>
+        <p>
+          {selectedInvestigation.threat_intelligence?.threat_level || 'N/A'}
+        </p>
+      </div>
+
+      <div>
+        <strong>Abuse Confidence Score</strong>
+        <p>
+          {selectedInvestigation.threat_intelligence?.abuse_confidence_score ?? 'N/A'}
+        </p>
+      </div>
+
+      <div>
+        <strong>Threat Intelligence Provider</strong>
+        <p>
+          {selectedInvestigation.threat_intelligence?.source || 'N/A'}
+        </p>
+      </div>
+
+      <div>
+        <strong>Evidence Filename</strong>
+        <p>{selectedInvestigation.evidence?.filename || 'N/A'}</p>
+      </div>
+
+      <div>
+        <strong>Hash Algorithm</strong>
+        <p>{selectedInvestigation.evidence?.hash_algorithm || 'N/A'}</p>
+      </div>
+
+      <div className="details-hash">
+        <strong>Evidence SHA-256</strong>
+        <p>{selectedInvestigation.evidence?.sha256 || 'N/A'}</p>
+      </div>
+      <div className="details-notes">
+  <strong>Analyst Notes History</strong>
+
+  {selectedInvestigation.notes?.length > 0 ? (
+    selectedInvestigation.notes.map((note, index) => (
+      <article className="note-item" key={index}>
+        <p>{note.content}</p>
+        <span>
+          Added: {new Date(note.created_at).toLocaleString()}
+        </span>
+      </article>
+    ))
+  ) : (
+    <p>No analyst notes have been added yet.</p>
+  )}
+</div>
+    </div>
+  </section>
+)}
+       <div className="details-edit">
+  <strong>Update Investigation Status</strong>
+
+  <select
+    value={editStatus}
+    onChange={(event) => {
+      setEditStatus(event.target.value)
+      setInvestigationSaveMessage('')
+    }}
+  >
+    <option value="">Keep current status</option>
+    <option value="OPEN">OPEN</option>
+    <option value="IN_PROGRESS">IN PROGRESS</option>
+    <option value="CLOSED">CLOSED</option>
+  </select>
+</div>
+
+<div className="details-edit">
+  <strong>Add Analyst Note</strong>
+
+  <textarea
+    value={newNote}
+    onChange={(event) => {
+      setNewNote(event.target.value)
+      setInvestigationSaveMessage('')
+    }}
+    placeholder="Enter investigation observations..."
+    maxLength={5000}
+    rows={4}
+  />
+
+  <p>{newNote.length}/5000 characters</p>
+</div>
+
+<div className="details-edit details-actions">
+  <button
+    className="save-investigation"
+    onClick={handleUpdateInvestigation}
+    disabled={savingInvestigation}
+  >
+    {savingInvestigation ? 'Saving...' : 'Save Changes'}
+  </button>
+
+  {investigationSaveMessage && (
+    <p className="save-message">
+      {investigationSaveMessage}
+    </p>
+  )}
+</div>
         <section className="content-grid">
           <article className="panel activity-panel">
             <div className="panel-heading">

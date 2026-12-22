@@ -267,3 +267,81 @@ def test_investigation_uses_live_lookup_when_enabled(
     assert live_called == ["8.8.8.8"]
     assert record["threat_intelligence"]["provider"] == "AbuseIPDB"
     assert record["threat_intelligence"]["threat_level"] == "HIGH"
+
+def test_update_investigation_status_and_notes(tmp_path, monkeypatch):
+    setup_test_files(tmp_path, monkeypatch)
+
+    record = investigation_manager.create_investigation_record(
+        "8.8.8.8"
+    )
+
+    updated = investigation_manager.update_investigation_record(
+        record["investigation_id"],
+        status="IN_PROGRESS",
+        notes="Analyst started investigating this IP."
+    )
+
+    assert updated["status"] == "IN_PROGRESS"
+    assert len(updated["notes"]) == 1
+    assert updated["notes"][0]["content"] == (
+        "Analyst started investigating this IP."
+    )
+    assert "created_at" in updated["notes"][0]
+
+    # Confirm evidence and threat intelligence were preserved.
+    assert updated["evidence"] == record["evidence"]
+    assert updated["threat_intelligence"] == record["threat_intelligence"]
+
+
+def test_append_multiple_investigation_notes(tmp_path, monkeypatch):
+    setup_test_files(tmp_path, monkeypatch)
+
+    record = investigation_manager.create_investigation_record()
+
+    investigation_manager.update_investigation_record(
+        record["investigation_id"],
+        notes="First analyst observation."
+    )
+
+    updated = investigation_manager.update_investigation_record(
+        record["investigation_id"],
+        notes="Second analyst observation."
+    )
+
+    assert len(updated["notes"]) == 2
+    assert updated["notes"][0]["content"] == "First analyst observation."
+    assert updated["notes"][1]["content"] == "Second analyst observation."
+
+
+def test_reject_invalid_investigation_status(tmp_path, monkeypatch):
+    setup_test_files(tmp_path, monkeypatch)
+
+    record = investigation_manager.create_investigation_record()
+
+    with pytest.raises(ValueError, match="Invalid investigation status"):
+        investigation_manager.update_investigation_record(
+            record["investigation_id"],
+            status="INVALID"
+        )
+
+
+def test_reject_empty_investigation_notes(tmp_path, monkeypatch):
+    setup_test_files(tmp_path, monkeypatch)
+
+    record = investigation_manager.create_investigation_record()
+
+    with pytest.raises(ValueError, match="Notes cannot be empty"):
+        investigation_manager.update_investigation_record(
+            record["investigation_id"],
+            notes="   "
+        )
+
+
+def test_update_missing_investigation(tmp_path, monkeypatch):
+    setup_test_files(tmp_path, monkeypatch)
+
+    with pytest.raises(FileNotFoundError):
+        investigation_manager.update_investigation_record(
+            "INV-DOESNOTEXIST",
+            status="CLOSED"
+        )

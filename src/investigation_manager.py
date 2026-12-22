@@ -111,6 +111,73 @@ def verify_evidence_integrity(investigation_id):
         )
     }
 
+def update_investigation_record(
+    investigation_id,
+    status=None,
+    notes=None
+):
+    """Update investigation status and append analyst notes."""
+
+    allowed_statuses = {"OPEN", "IN_PROGRESS", "CLOSED"}
+
+    if (
+        not isinstance(investigation_id, str)
+        or not investigation_id.startswith("INV-")
+        or not investigation_id.replace("INV-", "").isalnum()
+    ):
+        raise ValueError("Invalid investigation ID.")
+
+    if status is not None:
+        if status not in allowed_statuses:
+            raise ValueError("Invalid investigation status.")
+
+    if notes is not None:
+        if not isinstance(notes, str) or not notes.strip():
+            raise ValueError("Notes cannot be empty.")
+
+        if len(notes) > 5000:
+            raise ValueError("Notes cannot exceed 5000 characters.")
+
+    record_path = INVESTIGATION_DIR / f"{investigation_id}.json"
+
+    if not record_path.is_file():
+        raise FileNotFoundError("Investigation record not found.")
+
+    with record_path.open("r", encoding="utf-8") as file:
+        record = json.load(file)
+
+    if status is not None:
+        record["status"] = status
+
+    if notes is not None:
+        record.setdefault("notes", []).append({
+            "created_at": datetime.now(timezone.utc).isoformat(),
+            "content": notes.strip()
+        })
+
+    with record_path.open("w", encoding="utf-8") as file:
+        json.dump(record, file, indent=4)
+
+    return record
+
+def get_all_investigation_records():
+    """Retrieve all saved investigation records."""
+
+    INVESTIGATION_DIR.mkdir(parents=True, exist_ok=True)
+
+    records = []
+
+    for record_path in sorted(INVESTIGATION_DIR.glob("INV-*.json")):
+        try:
+            with record_path.open("r", encoding="utf-8") as file:
+                record = json.load(file)
+
+            records.append(record)
+
+        except (OSError, json.JSONDecodeError):
+            continue
+
+    return records
 
 if __name__ == "__main__":
     try:

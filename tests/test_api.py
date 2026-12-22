@@ -34,7 +34,7 @@ def test_analyze_logs_endpoint():
     assert data["total_mfa_failed"] == 3
     assert data["total_mfa_successful"] == 1
     assert len(data["mfa_findings"]) == 2
-    
+
 def test_ask_endpoint_success(monkeypatch):
     def mock_ask_question(question):
         return {
@@ -122,3 +122,79 @@ def test_ask_endpoint_handles_ollama_connection_error(monkeypatch):
 
     assert response.status_code == 503
     assert response.json()["detail"] == "Local AI service is unavailable."
+def test_update_investigation_status_endpoint(monkeypatch):
+    def mock_update(investigation_id, status=None, notes=None):
+        return {
+            "investigation_id": investigation_id,
+            "status": status,
+            "notes": []
+        }
+
+    monkeypatch.setattr(
+        "src.api.update_investigation_record",
+        mock_update
+    )
+
+    response = client.patch(
+        "/investigations/INV-123456789ABC",
+        json={"status": "IN_PROGRESS"}
+    )
+
+    assert response.status_code == 200
+    data = response.json()
+    assert data["success"] is True
+    assert data["investigation"]["status"] == "IN_PROGRESS"
+
+
+def test_add_investigation_notes_endpoint(monkeypatch):
+    def mock_update(investigation_id, status=None, notes=None):
+        return {
+            "investigation_id": investigation_id,
+            "status": "OPEN",
+            "notes": [{"content": notes}]
+        }
+
+    monkeypatch.setattr(
+        "src.api.update_investigation_record",
+        mock_update
+    )
+
+    response = client.patch(
+        "/investigations/INV-123456789ABC",
+        json={"notes": "Suspicious login activity requires review."}
+    )
+
+    assert response.status_code == 200
+    data = response.json()
+    assert data["success"] is True
+    assert data["investigation"]["notes"][0]["content"] == (
+        "Suspicious login activity requires review."
+    )
+
+
+def test_update_investigation_rejects_invalid_id(monkeypatch):
+    def mock_update(investigation_id, status=None, notes=None):
+        raise ValueError("Invalid investigation ID.")
+
+    monkeypatch.setattr(
+        "src.api.update_investigation_record",
+        mock_update
+    )
+
+    response = client.patch(
+        "/investigations/INVALID",
+        json={"status": "CLOSED"}
+    )
+
+    assert response.status_code == 400
+    assert response.json()["detail"] == "Invalid investigation ID."
+
+
+def test_update_investigation_rejects_empty_request():
+    response = client.patch(
+        "/investigations/INV-123456789ABC",
+        json={}
+    )
+
+    assert response.status_code == 400
+    assert "At least one field" in response.json()["detail"]

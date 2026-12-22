@@ -813,3 +813,340 @@
     padding: 16px;
   }
 }
+
+/* =================================
+   SECURITY INVESTIGATIONS
+   ================================= */
+
+.investigations-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.investigation-item {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr 1.3fr;
+  gap: 20px;
+  padding: 20px;
+  background: #151b27;
+  border: 1px solid #30394b;
+  border-radius: 10px;
+  transition: border-color 0.2s ease;
+}
+
+.investigation-item:hover {
+  border-color: #85323e;
+}
+
+.investigation-item h3 {
+  color: #ff6577;
+  font-size: 13px;
+  margin: 0 0 12px;
+}
+
+.investigation-item strong {
+  display: block;
+  color: #f4f6fc;
+  font-size: 12px;
+  margin-bottom: 12px;
+}
+
+.investigation-item p {
+  color: #b8c2d2;
+  font-size: 11px;
+  line-height: 1.7;
+  margin: 5px 0;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 900px) {
+  .investigation-item {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .investigation-item {
+    grid-template-columns: 1fr;
+    gap: 14px;
+    padding: 16px;
+  }
+}
+
+/* Threat level indicators */
+
+.threat-badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 5px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  margin-left: 5px;
+}
+
+.threat-low {
+  color: #4ade80;
+  background: rgba(74, 222, 128, 0.12);
+  border: 1px solid rgba(74, 222, 128, 0.3);
+}
+
+.threat-medium {
+  color: #facc15;
+  background: rgba(250, 204, 21, 0.12);
+  border: 1px solid rgba(250, 204, 21, 0.3);
+}
+
+.threat-high {
+  color: #fb923c;
+  background: rgba(251, 146, 60, 0.12);
+  border: 1px solid rgba(251, 146, 60, 0.3);
+}
+
+.threat-critical {
+  color: #ff4d5e;
+  background: rgba(255, 77, 94, 0.15);
+  border: 1px solid rgba(255, 77, 94, 0.4);
+}
+
+.threat-unknown {
+  color: #a1a1aa;
+  background: rgba(161, 161, 170, 0.12);
+  border: 1px solid rgba(161, 161, 170, 0.3);
+}
+
+/* Investigation status indicators */
+
+.status-badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 5px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  margin-left: 5px;
+}
+
+.status-open {
+  color: #60a5fa;
+  background: rgba(96, 165, 250, 0.12);
+  border: 1px solid rgba(96, 165, 250, 0.3);
+}
+
+.status-in-progress {
+  color: #facc15;
+  background: rgba(250, 204, 21, 0.12);
+  border: 1px solid rgba(250, 204, 21, 0.3);
+}
+
+.status-closed {
+  color: #4ade80;
+  background: rgba(74, 222, 128, 0.12);
+  border: 1px solid rgba(74, 222, 128, 0.3);
+}
+
+.status-unknown {
+  color: #a1a1aa;
+  background: rgba(161, 161, 170, 0.12);
+  border: 1px solid rgba(161, 161, 170, 0.3);
+}
+/* Investigation details viewer */
+
+.investigation-selected {
+  border-color: #ff6577;
+  box-shadow: 0 0 0 1px rgba(255, 101, 119, 0.2);
+}
+
+.investigation-item[role="button"] {
+  cursor: pointer;
+}
+
+.investigation-item[role="button"]:focus-visible {
+  outline: 2px solid #ff6577;
+  outline-offset: 3px;
+}
+
+.investigation-details {
+  margin-top: 20px;
+  padding: 24px;
+}
+
+.investigation-details .panel-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24px;
+}
+
+.details-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.details-grid > div {
+  padding: 15px;
+  background: #151b27;
+  border: 1px solid #30394b;
+  border-radius: 8px;
+  min-width: 0;
+}
+
+.details-grid strong {
+  display: block;
+  color: #aebbd0;
+  font-size: 11px;
+  margin-bottom: 10px;
+}
+
+.details-grid p {
+  color: #f4f6fc;
+  font-size: 12px;
+  line-height: 1.6;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.details-hash {
+  grid-column: 1 / -1;
+}
+
+.details-close {
+  background: #242c3b;
+  border: 1px solid #414d63;
+  color: #f4f6fc;
+  padding: 8px 16px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.details-close:hover {
+  background: #85323e;
+  border-color: #ff6577;
+}
+
+@media (max-width: 600px) {
+  .details-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .details-hash {
+    grid-column: auto;
+  }
+
+  .investigation-details {
+    padding: 16px;
+  }
+}
+/* INVESTIGATION EDITING CONTROLS */
+
+.details-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.details-edit strong {
+  color: #f4f6fc;
+  font-size: 12px;
+}
+
+.details-edit select,
+.details-edit textarea {
+  width: 100%;
+  background: #151b27;
+  color: #f4f6fc;
+  border: 1px solid #414d63;
+  border-radius: 7px;
+  padding: 11px;
+  font-family: inherit;
+  font-size: 12px;
+}
+
+.details-edit select:focus,
+.details-edit textarea:focus {
+  outline: none;
+  border-color: #ff6577;
+}
+
+.details-edit textarea {
+  resize: vertical;
+  line-height: 1.6;
+}
+
+.details-edit > p {
+  color: #aebbd0;
+  font-size: 11px;
+  margin: 0;
+}
+
+.details-actions {
+  grid-column: 1 / -1;
+}
+
+.save-investigation {
+  width: fit-content;
+  background: #85323e;
+  color: #ffffff;
+  border: 1px solid #ff6577;
+  padding: 11px 22px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.save-investigation:hover {
+  background: #a83d4d;
+}
+
+.save-investigation:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.save-message {
+  color: #4ade80 !important;
+  font-size: 12px !important;
+}
+/* ANALYST NOTES HISTORY */
+
+.details-notes {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.details-notes > strong {
+  color: #f4f6fc;
+  font-size: 13px;
+}
+
+.note-item {
+  background: #151b27;
+  border: 1px solid #30394b;
+  border-left: 3px solid #ff6577;
+  border-radius: 7px;
+  padding: 14px;
+}
+
+.note-item p {
+  color: #f4f6fc;
+  font-size: 12px;
+  line-height: 1.7;
+  margin: 0 0 10px;
+  overflow-wrap: anywhere;
+}
+
+.note-item span {
+  color: #aebbd0;
+  font-size: 10px;
+}
+
+.details-notes > p {
+  color: #aebbd0;
+  font-size: 12px;
+}
