@@ -367,7 +367,10 @@ python -m pytest -v
 
 ### Verified Test Results
 
-**25 tests passed.**
+**67 tests passed.**
+
+The complete Python test suite was successfully executed using
+`python -m pytest -v`.
 
 The React production build was also successfully verified using:
 
