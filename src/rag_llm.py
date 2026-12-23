@@ -138,7 +138,7 @@ Provide a clear cybersecurity answer.
 
     answer = response.json()["message"]["content"]
 
-    # Screen the generated answer before returning it
+        # Screen the generated answer before returning it
     security_result = screen_output(
         answer,
         sensitive_values=[
@@ -148,14 +148,18 @@ Provide a clear cybersecurity answer.
     )
 
     if not security_result["safe"]:
-     print("\n===== OUTPUT SECURITY ALERT =====")
-    print(security_result["message"])
+        print("\n===== OUTPUT SECURITY ALERT =====")
+        print(security_result["message"])
 
-    return (
-        "Response blocked by Sentinel AI. "
-        "Potential sensitive-data leakage detected. "
-        "Please investigate the security alert."
-    )
+        return (
+            "Response blocked by Sentinel AI. "
+            "Potential sensitive-data leakage detected. "
+            "Please investigate the security alert."
+        )
+
+    print(security_result["message"])
+    return security_result["answer"]
+
 def ask_question(question):
     """Answer a cybersecurity question using secure RAG retrieval."""
 
