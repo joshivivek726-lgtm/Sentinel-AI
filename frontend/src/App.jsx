@@ -186,9 +186,7 @@ async function handleUpdateInvestigation() {
   }
 }
 
-useEffect(() => {
-  let isMounted = true
-
+  // Fetch security analysis data
   async function fetchSecurityData() {
     try {
       const response = await fetch(`${API_URL}/analyze-logs`)
@@ -203,30 +201,23 @@ useEffect(() => {
         throw new Error('Security analysis was unsuccessful.')
       }
 
-      if (isMounted) {
-        setSecurityData(data)
-        setError('')
-      }
+      setSecurityData(data)
+      setError('')
     } catch (err) {
-      if (isMounted) {
-        setError(err.message)
-      }
+      setError(err.message)
     } finally {
-      if (isMounted) {
-        setLoading(false)
-      }
+      setLoading(false)
     }
   }
 
-  fetchSecurityData()
+  // Initial fetch and automatic refresh every 30 seconds
+  useEffect(() => {
+    fetchSecurityData()
 
-  const intervalId = setInterval(fetchSecurityData, 30000)
+    const intervalId = setInterval(fetchSecurityData, 30000)
 
-  return () => {
-    isMounted = false
-    clearInterval(intervalId)
-  }
-}, [])
+    return () => clearInterval(intervalId)
+  }, [])
 
     // API health check
   useEffect(() => {
@@ -826,6 +817,117 @@ useEffect(() => {
     </p>
   )}
 </div>
+
+        <section className="section-heading" id="testing">
+          <div>
+            <p className="eyebrow">SECURITY VALIDATION</p>
+            <h2>Security Testing Center</h2>
+            <p>
+              Review authentication log analysis, MFA findings,
+              and data validation results.
+            </p>
+          </div>
+
+          <button
+            className="save-investigation"
+            onClick={fetchSecurityData}
+            disabled={loading}
+          >
+            {loading ? 'Refreshing...' : 'Refresh Results'}
+          </button>
+        </section>
+
+        <section className="panel security-testing-panel">
+          {error && (
+            <div className="ai-error">{error}</div>
+          )}
+
+          {loading && !securityData ? (
+            <p>Loading security validation results...</p>
+          ) : securityData ? (
+            <>
+              <div className="metrics-grid validation-metrics">
+                <article className="metric-card">
+                  <p>Total Events Analyzed</p>
+                  <h3>{securityData.total_events}</h3>
+                </article>
+
+                <article className="metric-card">
+                  <p>Failed MFA Attempts</p>
+                  <h3>{securityData.total_mfa_failed}</h3>
+                </article>
+
+                <article className="metric-card">
+                  <p>Successful MFA Attempts</p>
+                  <h3>{securityData.total_mfa_successful}</h3>
+                </article>
+
+                <article className="metric-card">
+                  <p>Invalid JSON Lines</p>
+                  <h3>{securityData.invalid_json_lines}</h3>
+                </article>
+              </div>
+
+              <h3>Failed Login Source Analysis</h3>
+
+              {securityData.failed_login_sources?.length ? (
+                securityData.failed_login_sources.map((item) => (
+                  <div className="activity-item" key={item.source_ip}>
+                    <div className="activity-details">
+                      <strong>{item.source_ip}</strong>
+                      <p>{item.failed_attempts} failed attempts</p>
+                    </div>
+                    <span className={`severity ${
+                      item.risk === 'HIGH' ? 'high' : 'low'
+                    }`}>
+                      {item.risk}
+                    </span>
+                  </div>
+                ))
+              ) : (
+                <p>No failed login sources found.</p>
+              )}
+
+              <h3>MFA Validation Findings</h3>
+
+              {securityData.mfa_findings?.length ? (
+                securityData.mfa_findings.map((item, index) => (
+                  <div className="activity-item" key={`${item.username}-${item.source_ip}-${index}`}>
+                    <div className="activity-details">
+                      <strong>{item.username} — {item.source_ip}</strong>
+                      <p>
+                        Failed: {item.failed_attempts} |
+                        Successful: {item.successful_attempts}
+                      </p>
+                    </div>
+                    <span className={`severity ${
+                      item.risk === 'HIGH' ? 'high' : 'low'
+                    }`}>
+                      {item.risk}
+                    </span>
+                  </div>
+                ))
+              ) : (
+                <p>No MFA findings found.</p>
+              )}
+
+              <h3>Log Data Quality Checks</h3>
+
+              <div className="service-row">
+                <span>Invalid records</span>
+                <strong>{securityData.invalid_records}</strong>
+              </div>
+
+              <div className="service-row">
+                <span>Missing source IP</span>
+                <strong>{securityData.missing_source_ip}</strong>
+              </div>
+            </>
+          ) : (
+            <p>No security validation results available.</p>
+          )}
+        </section>
+
         <section className="content-grid">
           <article className="panel activity-panel">
             <div className="panel-heading">

@@ -1225,3 +1225,48 @@
   color: #aebbd0;
   font-size: 12px;
 }
+
+/* Security Testing Center */
+.security-testing-panel {
+  margin-bottom: 28px;
+}
+
+.validation-metrics {
+  margin-bottom: 28px;
+}
+
+.security-testing-panel h3 {
+  margin: 24px 0 14px;
+  color: var(--text-primary);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.security-testing-panel .activity-item {
+  margin-bottom: 10px;
+}
+
+.security-testing-panel .service-row {
+  padding: 12px 0;
+}
+
+.security-testing-panel .service-row strong {
+  color: var(--text-primary);
+}
+
+@media (max-width: 760px) {
+  .validation-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .security-testing-panel {
+    padding: 16px;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 480px) {
+  .validation-metrics {
+    grid-template-columns: 1fr;
+  }
+}
