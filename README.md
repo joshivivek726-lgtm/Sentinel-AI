@@ -19,6 +19,7 @@ Sentinel AI brings together four main capabilities:
 
 ## System Architecture
 
+```mermaid
 flowchart TD
     USER["User"] --> FRONTEND["React Dashboard"]
 
@@ -54,7 +55,7 @@ flowchart TD
     class API,LOG_ANALYZER,RAG,OUTPUT,INVESTIGATION,THREAT,MCP backend
     class CHROMA,DOCS storage
     class OLLAMA,ABUSEIPDB,SUMMARY external
-
+```
 
 
 ### RAG workflow
