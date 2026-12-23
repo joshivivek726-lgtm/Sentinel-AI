@@ -203,34 +203,43 @@ The current implementation uses exact-string matching and is not a comprehensive
 
 ```text
 Sentinel-AI/
-|
+│
 ├── data/
 │   └── cybersecurity/
 │       └── incident_response.md
-|
+│
 ├── logs/
 │   └── sample_auth.jsonl
-|
+│
+├── docs/
+│   └── investigations/
+│       ├── INV-XXXXXXXXXXXX.json
+│       └── ...
+│
 ├── src/
 │   ├── api.py
 │   ├── document_ingestion.py
-│   ├── security_analyzer.py
-│   ├── rag_search.py
-│   ├── rag_llm.py
+│   ├── investigation_manager.py
+│   ├── mcp_client_test.py
+│   ├── mcp_server.py
 │   ├── output_security.py
 │   ├── prompt_injection_test.py
-│   ├── mcp_server.py
-│   └── mcp_client_test.py
-|
+│   ├── rag_llm.py
+│   ├── rag_search.py
+│   ├── security_analyzer.py
+│   └── threat_intelligence.py
+│
 ├── tests/
 │   ├── test_api.py
-│   ├── test_security_analyzer.py
-│   ├── test_prompt_injection.py
+│   ├── test_investigation_manager.py
 │   ├── test_mcp_security.py
 │   ├── test_output_security.py
+│   ├── test_prompt_injection.py
 │   ├── test_rag_security.py
-│   └── test_retrieval_gate.py
-|
+│   ├── test_retrieval_gate.py
+│   ├── test_security_analyzer.py
+│   └── test_threat_intelligence.py
+│
 ├── frontend/
 │   ├── public/
 │   ├── src/
@@ -242,9 +251,10 @@ Sentinel-AI/
 │   ├── package.json
 │   ├── package-lock.json
 │   └── vite.config.js
-|
-├── requirements.txt
+│
+├── .env.example
 ├── .gitignore
+├── requirements.txt
 └── README.md
 ```
 
@@ -263,39 +273,61 @@ Install the following before running the project:
 
 ```bash
 git clone https://github.com/joshivivek726-lgtm/Sentinel-AI.git
-
 cd Sentinel-AI
 ```
 
-### 2. Create and activate a Python virtual environment
+### 2. Configure environment variables
+
+Create your local environment file:
+
+```bash
+cp .env.example .env
+```
+
+Add your AbuseIPDB API key to your local `.env` file:
+
+```env
+ABUSEIPDB_API_KEY=your_actual_api_key
+```
+
+Get an API key from https://www.abuseipdb.com/.
+
+Never commit your real API key to GitHub. Keep `.env` private.
+
+### 3. Create and activate a Python virtual environment
 
 ```bash
 python3 -m venv venv
-
 source venv/bin/activate
 ```
 
-### 3. Install Python dependencies
+### 4. Install Python dependencies
 
 ```bash
 python -m pip install -r requirements.txt
 ```
 
-### 4. Install and start Ollama
+### 5. Install frontend dependencies
 
-Download Ollama from:
+```bash
+cd frontend
+npm install
+cd ..
+```
 
-https://ollama.com/
+### 6. Install and start Ollama
 
-Download the configured model:
+Download Ollama from https://ollama.com/.
+
+Pull the configured model:
 
 ```bash
 ollama pull qwen3:1.7b
 ```
 
-Ensure the Ollama service is running before using the AI assistant.
+Ensure Ollama is running before using the AI assistant.
 
-### 5. Ingest cybersecurity documents
+### 7. Ingest cybersecurity documents
 
 From the project root:
 
@@ -303,7 +335,7 @@ From the project root:
 python -m src.document_ingestion
 ```
 
-This processes the cybersecurity Markdown documents and stores their chunks in the local ChromaDB collection.
+This processes cybersecurity Markdown documents and stores chunks in the local ChromaDB collection.
 
 ## Running Sentinel AI
 
@@ -429,16 +461,24 @@ The project should not be used as a production security monitoring platform with
 
 - Cybersecurity document ingestion.
 - ChromaDB-based RAG retrieval.
-- Local LLM integration using Ollama.
+- Local LLM integration using Ollama and Qwen3 1.7B.
 - Retrieval relevance filtering.
-- Authentication-log security analysis.
-- MCP server and client integration.
 - Prompt-injection security testing.
 - Sensitive-data output screening.
-- FastAPI backend and API testing.
+- Authentication-log analysis and risk classification.
+- Multi-factor authentication event analysis.
+- MCP server and client integration.
+- Read-only MCP security tools.
+- FastAPI backend and REST API.
 - React cybersecurity dashboard.
 - AI Assistant frontend integration.
-- Automated test suite with 25 passing tests.
+- Investigation creation and status management.
+- Analyst notes and investigation history.
+- Evidence SHA-256 integrity verification.
+- AbuseIPDB threat intelligence integration.
+- Mock threat intelligence for testing.
+- Security Testing Center.
+- Automated Python test suite with 67 passing tests.
 
 **Potential Future Improvements**
 
