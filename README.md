@@ -20,77 +20,43 @@ Sentinel AI brings together four main capabilities:
 ## System Architecture
 
 ```mermaid
-flowchart TB
-    USER(["User"])
-
-    subgraph FRONTEND["React Frontend"]
-        DASH["Security Dashboard"]
-        ASSIST["AI Assistant"]
-        TEST["Security Testing Center"]
-        INVEST["Investigation Management"]
-    end
+flowchart TD
+    USER["User"] --> FRONTEND["React Dashboard"]
 
     subgraph BACKEND["FastAPI Backend"]
-        API["REST API"]
-        LOG["Security Log Analyzer"]
-        RAG["RAG Orchestrator"]
-        OUTPUT["Output Security Screening"]
-        IM["Investigation Manager"]
-        TI["Threat Intelligence Integration"]
+        API["FastAPI API"]
+        LOG_ANALYZER["Security Log Analyzer"]
+        RAG["RAG Pipeline"]
+        OUTPUT["AI Output Security"]
+        INVESTIGATION["Investigation Manager"]
+        THREAT["Threat Intelligence"]
     end
 
-    subgraph AI["AI and Knowledge Layer"]
-        CHROMA[("ChromaDB")]
-        LLM["Ollama - Qwen3 1.7B"]
-        INGEST["Document Ingestion"]
-    end
-
-    subgraph STORAGE["Data Sources and Evidence"]
-        DOCS["Cybersecurity Documents"]
-        AUTH["Authentication JSONL Logs"]
-        EVIDENCE["Investigation Evidence and Records"]
-    end
-
-    subgraph THREAT["External Threat Intelligence"]
-        ABUSE["AbuseIPDB API"]
-        MOCK["Mock Threat Intelligence Provider"]
-    end
-
-    subgraph MCP["MCP Integration"]
-        CLIENT["MCP Client"]
-        SERVER["MCP Server"]
-        TOOLS["Read-only Security Tools"]
-    end
-
-    USER --> DASH
-    DASH --> ASSIST
-    DASH --> TEST
-    DASH --> INVEST
-    DASH --> API
-    ASSIST --> API
-    TEST --> API
-    INVEST --> API
-    API --> LOG
+    FRONTEND --> API
+    API --> LOG_ANALYZER
     API --> RAG
-    API --> IM
-    IM --> TI
-    AUTH --> LOG
-    DOCS --> INGEST
-    INGEST --> CHROMA
-    RAG --> CHROMA
-    CHROMA --> RAG
-    RAG --> LLM
-    LLM --> OUTPUT
-    OUTPUT --> API
-    IM --> EVIDENCE
-    TI --> ABUSE
-    TI --> MOCK
-    CLIENT <-->|"MCP communication"| SERVER
-    SERVER --> TOOLS
-    TOOLS --> LOG
+    API --> INVESTIGATION
+    INVESTIGATION --> THREAT
+    RAG --> CHROMA["ChromaDB"]
+    RAG --> OLLAMA["Ollama / Qwen3"]
+    RAG --> OUTPUT
 
+    DOCS["Cybersecurity Knowledge Base"] --> CHROMA
+    THREAT --> ABUSEIPDB["AbuseIPDB API / Mock Provider"]
+    MCP["MCP Server"] --> LOG_ANALYZER
+    MCP --> SUMMARY["Security Summary"]
 
+    classDef frontend fill:#2563eb,color:#fff,stroke:#1d4ed8
+    classDef backend fill:#334155,color:#fff,stroke:#475569
+    classDef storage fill:#047857,color:#fff,stroke:#065f46
+    classDef external fill:#7c3aed,color:#fff,stroke:#6d28d9
+
+    class USER,FRONTEND frontend
+    class API,LOG_ANALYZER,RAG,OUTPUT,INVESTIGATION,THREAT,MCP backend
+    class CHROMA,DOCS storage
+    class OLLAMA,ABUSEIPDB,SUMMARY external
 ```
+
 
 ### RAG workflow
 
@@ -201,14 +167,17 @@ The current implementation uses exact-string matching and is not a comprehensive
 
 ## Project Structure
 ```text
-
 Sentinel-AI/
+│
 ├── data/
 │   └── cybersecurity/
 │       └── incident_response.md
+│
 ├── docs/
 │   └── investigations/
-│       └── *.json
+│       ├── INV-XXXXXXXXXXXX.json
+│       └── ...
+│
 ├── frontend/
 │   ├── public/
 │   ├── src/
@@ -220,8 +189,10 @@ Sentinel-AI/
 │   ├── package.json
 │   ├── package-lock.json
 │   └── vite.config.js
+│
 ├── logs/
 │   └── sample_auth.jsonl
+│
 ├── src/
 │   ├── api.py
 │   ├── document_ingestion.py
@@ -234,6 +205,7 @@ Sentinel-AI/
 │   ├── rag_search.py
 │   ├── security_analyzer.py
 │   └── threat_intelligence.py
+│
 ├── tests/
 │   ├── test_api.py
 │   ├── test_investigation_manager.py
@@ -244,17 +216,17 @@ Sentinel-AI/
 │   ├── test_retrieval_gate.py
 │   ├── test_security_analyzer.py
 │   └── test_threat_intelligence.py
+│
 ├── .env.example
 ├── .gitignore
 ├── requirements.txt
 └── README.md
-```
 
 ## Installation and Setup
 
 ### Prerequisites
 
-Install the following before running the project:
+Install the following before running the project:s
 
 - Python 3.12
 - Node.js and npm
@@ -265,7 +237,6 @@ Install the following before running the project:
 
 ```bash
 git clone https://github.com/joshivivek726-lgtm/Sentinel-AI.git
-
 cd Sentinel-AI
 ```
 
