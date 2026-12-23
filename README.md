@@ -19,76 +19,41 @@ Sentinel AI brings together four main capabilities:
 
 ## System Architecture
 
-```mermaid
-flowchart TB
-
-    USER(["User"])
-
-    subgraph FRONTEND["Frontend"]
-        DASH["React Security Dashboard"]
-        ASSIST["AI Assistant"]
-    end
+flowchart TD
+    USER["User"] --> FRONTEND["React Dashboard"]
 
     subgraph BACKEND["FastAPI Backend"]
-        API["REST API"]
+        API["FastAPI API"]
         LOG_ANALYZER["Security Log Analyzer"]
-        RAG["RAG Orchestrator"]
-        OUTPUT["Output Security Screening"]
+        RAG["RAG Pipeline"]
+        OUTPUT["AI Output Security"]
+        INVESTIGATION["Investigation Manager"]
+        THREAT["Threat Intelligence"]
     end
 
-    subgraph AI["AI and Knowledge Layer"]
-        CHROMA[("ChromaDB Vector Database")]
-        LLM["Ollama - Qwen3 1.7B"]
-        INGEST["Document Ingestion"]
-    end
-
-    subgraph STORAGE["Data Sources"]
-        DOCS["Cybersecurity Markdown Documents"]
-        AUTHLOGS[("Authentication JSONL Logs")]
-    end
-
-    subgraph MCP["MCP Integration"]
-        CLIENT["MCP Client"]
-        SERVER["MCP Server"]
-        TOOLS["Read-only Security Tools"]
-    end
-
-    USER --> DASH
-    DASH --> ASSIST
-    DASH --> API
-    ASSIST --> API
-
+    FRONTEND --> API
     API --> LOG_ANALYZER
     API --> RAG
+    API --> INVESTIGATION
+    INVESTIGATION --> THREAT
+    RAG --> CHROMA["ChromaDB"]
+    RAG --> OLLAMA["Ollama / Qwen3"]
+    RAG --> OUTPUT
 
-    AUTHLOGS --> LOG_ANALYZER
+    DOCS["Cybersecurity Knowledge Base"] --> CHROMA
+    THREAT --> ABUSEIPDB["AbuseIPDB API / Mock Provider"]
+    MCP["MCP Server"] --> LOG_ANALYZER
+    MCP --> SUMMARY["Security Summary"]
 
-    DOCS --> INGEST
-    INGEST --> CHROMA
+    classDef frontend fill:#2563eb,color:#fff,stroke:#1d4ed8
+    classDef backend fill:#334155,color:#fff,stroke:#475569
+    classDef storage fill:#047857,color:#fff,stroke:#065f46
+    classDef external fill:#7c3aed,color:#fff,stroke:#6d28d9
 
-    RAG -->|"Semantic retrieval"| CHROMA
-    CHROMA -->|"Relevant context"| RAG
-    RAG --> LLM
-    LLM --> OUTPUT
-    OUTPUT -->|"Screened response"| API
-    API --> DASH
-
-    CLIENT <-->|"MCP communication"| SERVER
-    SERVER --> TOOLS
-    TOOLS --> LOG_ANALYZER
-
-    classDef frontend fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
-    classDef backend fill:#dcfce7,stroke:#16a34a,color:#14532d
-    classDef ai fill:#f3e8ff,stroke:#9333ea,color:#581c87
-    classDef storage fill:#fef3c7,stroke:#d97706,color:#78350f
-    classDef mcp fill:#fce7f3,stroke:#db2777,color:#831843
-
-    class DASH,ASSIST frontend
-    class API,LOG_ANALYZER,RAG,OUTPUT backend
-    class CHROMA,LLM,INGEST ai
-    class DOCS,AUTHLOGS storage
-    class CLIENT,SERVER,TOOLS mcp
-```
+    class USER,FRONTEND frontend
+    class API,LOG_ANALYZER,RAG,OUTPUT,INVESTIGATION,THREAT,MCP backend
+    class CHROMA,DOCS storage
+    class OLLAMA,ABUSEIPDB,SUMMARY external
 
 
 
