@@ -226,7 +226,7 @@ Sentinel-AI/
 
 ### Prerequisites
 
-Install the following before running the project:s
+Install the following before running the project:
 
 - Python 3.12
 - Node.js and npm
