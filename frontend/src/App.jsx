@@ -19,6 +19,36 @@ function App() {
   const [error, setError] = useState('')
   const [apiStatus, setApiStatus] = useState('checking')
   const totalEvents = securityData?.total_events ?? '—'
+  const totalInvestigations = investigations.length
+
+  const openInvestigations = investigations.filter(
+  (item) => item.status === 'OPEN'
+).length
+  const threatCounts = investigations.reduce(
+  (counts, record) => {
+    const level = String(
+      record.threat_intelligence?.threat_level || ''
+    ).toUpperCase()
+
+    if (level === 'HIGH') counts.HIGH += 1
+    if (level === 'MEDIUM') counts.MEDIUM += 1
+    if (level === 'LOW') counts.LOW += 1
+
+    return counts
+  },
+  { HIGH: 0, MEDIUM: 0, LOW: 0 }
+)
+
+const totalThreatRecords =
+  threatCounts.HIGH + threatCounts.MEDIUM + threatCounts.LOW
+
+const inProgressInvestigations = investigations.filter(
+  (item) => item.status === 'IN_PROGRESS'
+).length
+
+const closedInvestigations = investigations.filter(
+  (item) => item.status === 'CLOSED'
+).length
   // AI Assistant state
 const [question, setQuestion] = useState('')
 const [aiAnswer, setAiAnswer] = useState(null)
@@ -394,6 +424,98 @@ useEffect(() => {
         </section>
 
 
+        <section className="section-heading">
+  <div>
+    <h2>Investigation Overview</h2>
+    <p>Track the status of your security investigations</p>
+  </div>
+  <span className="updated">LIVE RECORD COUNTS</span>
+</section>
+
+<section className="metrics-grid investigation-metrics">
+  <article className="metric-card">
+    <div className="metric-top">
+      <span>Total Investigations</span>
+      <span className="metric-icon">▤</span>
+    </div>
+    <h3>{investigationLoading ? '...' : totalInvestigations}</h3>
+    <p>All recorded investigations</p>
+  </article>
+
+  <article className="metric-card">
+    <div className="metric-top">
+      <span>Open</span>
+      <span className="metric-icon red">!</span>
+    </div>
+    <h3>{investigationLoading ? '...' : openInvestigations}</h3>
+    <p>Awaiting investigation</p>
+  </article>
+
+  <article className="metric-card">
+    <div className="metric-top">
+      <span>In Progress</span>
+      <span className="metric-icon orange">◷</span>
+    </div>
+    <h3>{investigationLoading ? '...' : inProgressInvestigations}</h3>
+    <p>Currently being reviewed</p>
+  </article>
+
+  <article className="metric-card">
+    <div className="metric-top">
+      <span>Closed</span>
+      <span className="metric-icon green">✓</span>
+    </div>
+    <h3>{investigationLoading ? '...' : closedInvestigations}</h3>
+    <p>Completed investigations</p>
+  </article>
+   </section>
+
+<section className="panel threat-distribution">
+  <div className="panel-heading">
+    <div>
+      <h2>Threat Intelligence Distribution</h2>
+      <p>Breakdown of investigated threats by severity level.</p>
+    </div>
+    <span className="updated">INVESTIGATION DATA</span>
+  </div>
+
+  {investigationLoading ? (
+    <p>Loading threat intelligence...</p>
+  ) : totalThreatRecords === 0 ? (
+    <p>No threat intelligence records available yet.</p>
+  ) : (
+    <div className="threat-chart">
+      {[
+        { level: 'HIGH', color: 'red', count: threatCounts.HIGH },
+        { level: 'MEDIUM', color: 'orange', count: threatCounts.MEDIUM },
+        { level: 'LOW', color: 'green', count: threatCounts.LOW },
+      ].map((item) => {
+        const percentage = Math.round(
+          (item.count / totalThreatRecords) * 100
+        )
+
+        return (
+          <div className="threat-row" key={item.level}>
+            <div className="threat-label">
+              <span>{item.level}</span>
+              <strong>{item.count}</strong>
+            </div>
+
+            <div className="threat-bar-background">
+              <div
+                className={`threat-bar ${item.color}`}
+                style={{ width: `${percentage}%` }}
+              />
+            </div>
+
+            <span className="threat-percentage">{percentage}%</span>
+          </div>
+        )
+      })}
+    </div>
+  )}
+</section>
+
 <section className="section-heading" id="assistant">
   <div>
     <h2>Sentinel AI Assistant</h2>
@@ -715,7 +837,12 @@ useEffect(() => {
             </div>
 
             {securityData?.failed_login_sources?.map((item) => (
-  <div className="activity-item" key={item.source_ip}>
+             <div
+  className={`activity-item ${
+    item.risk === 'HIGH' ? 'high-risk-activity' : ''
+  }`}
+  key={item.source_ip}
+  >
     <span
       className={`activity-indicator ${
         item.risk === 'HIGH' ? 'danger' : 'warning'
