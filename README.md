@@ -21,30 +21,39 @@ Sentinel AI brings together four main capabilities:
 
 ```mermaid
 flowchart TB
-
     USER(["User"])
 
-    subgraph FRONTEND["Frontend"]
-        DASH["React Security Dashboard"]
+    subgraph FRONTEND["React Frontend"]
+        DASH["Security Dashboard"]
         ASSIST["AI Assistant"]
+        TEST["Security Testing Center"]
+        INVEST["Investigation Management"]
     end
 
     subgraph BACKEND["FastAPI Backend"]
         API["REST API"]
-        LOG_ANALYZER["Security Log Analyzer"]
+        LOG["Security Log Analyzer"]
         RAG["RAG Orchestrator"]
         OUTPUT["Output Security Screening"]
+        IM["Investigation Manager"]
+        TI["Threat Intelligence Integration"]
     end
 
     subgraph AI["AI and Knowledge Layer"]
-        CHROMA[("ChromaDB Vector Database")]
+        CHROMA[("ChromaDB")]
         LLM["Ollama - Qwen3 1.7B"]
         INGEST["Document Ingestion"]
     end
 
-    subgraph STORAGE["Data Sources"]
-        DOCS["Cybersecurity Markdown Documents"]
-        AUTHLOGS[("Authentication JSONL Logs")]
+    subgraph STORAGE["Data Sources and Evidence"]
+        DOCS["Cybersecurity Documents"]
+        AUTH["Authentication JSONL Logs"]
+        EVIDENCE["Investigation Evidence and Records"]
+    end
+
+    subgraph THREAT["External Threat Intelligence"]
+        ABUSE["AbuseIPDB API"]
+        MOCK["Mock Threat Intelligence Provider"]
     end
 
     subgraph MCP["MCP Integration"]
@@ -55,42 +64,33 @@ flowchart TB
 
     USER --> DASH
     DASH --> ASSIST
+    DASH --> TEST
+    DASH --> INVEST
     DASH --> API
     ASSIST --> API
-
-    API --> LOG_ANALYZER
+    TEST --> API
+    INVEST --> API
+    API --> LOG
     API --> RAG
-
-    AUTHLOGS --> LOG_ANALYZER
-
+    API --> IM
+    IM --> TI
+    AUTH --> LOG
     DOCS --> INGEST
     INGEST --> CHROMA
-
-    RAG -->|"Semantic retrieval"| CHROMA
-    CHROMA -->|"Relevant context"| RAG
+    RAG --> CHROMA
+    CHROMA --> RAG
     RAG --> LLM
     LLM --> OUTPUT
-    OUTPUT -->|"Screened response"| API
-    API --> DASH
-
+    OUTPUT --> API
+    IM --> EVIDENCE
+    TI --> ABUSE
+    TI --> MOCK
     CLIENT <-->|"MCP communication"| SERVER
     SERVER --> TOOLS
-    TOOLS --> LOG_ANALYZER
+    TOOLS --> LOG
 
-    classDef frontend fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
-    classDef backend fill:#dcfce7,stroke:#16a34a,color:#14532d
-    classDef ai fill:#f3e8ff,stroke:#9333ea,color:#581c87
-    classDef storage fill:#fef3c7,stroke:#d97706,color:#78350f
-    classDef mcp fill:#fce7f3,stroke:#db2777,color:#831843
 
-    class DASH,ASSIST frontend
-    class API,LOG_ANALYZER,RAG,OUTPUT backend
-    class CHROMA,LLM,INGEST ai
-    class DOCS,AUTHLOGS storage
-    class CLIENT,SERVER,TOOLS mcp
 ```
-
-
 
 ### RAG workflow
 
@@ -155,6 +155,33 @@ The current implementation uses exact-string matching and is not a comprehensive
 - Source information displayed with generated answers.
 - Backend availability monitoring.
 
+### 6. Investigation Management
+
+- Creates and retrieves structured security investigation records.
+- Tracks investigation status, including OPEN and IN_PROGRESS.
+- Supports analyst notes and investigation history.
+- Stores evidence filenames and SHA-256 hashes.
+- Verifies evidence integrity against stored hash information.
+- Preserves investigation evidence and threat intelligence during updates.
+
+### 7. Threat Intelligence Integration
+
+- Integrates with the AbuseIPDB threat intelligence provider.
+- Validates IP addresses before external lookups.
+- Blocks private, loopback, and documentation IP addresses from live lookups.
+- Classifies threat intelligence findings into HIGH, MEDIUM, and LOW risk levels.
+- Handles missing API keys, request timeouts, HTTP errors, and invalid responses.
+- Supports mock threat intelligence for safe testing without external API calls.
+
+### 8. Security Testing Center
+
+- Displays authentication security findings.
+- Highlights suspicious failed-login activity.
+- Presents multi-factor authentication (MFA) analysis.
+- Displays data-quality validation results.
+- Supports manual refresh and automatic security-data updates.
+- Provides a centralized dashboard for reviewing security metrics.
+
 ## Technology Stack
 
 | Category | Technologies |
@@ -173,37 +200,15 @@ The current implementation uses exact-string matching and is not a comprehensive
 | Version Control | Git and GitHub |
 
 ## Project Structure
-
 ```text
+
 Sentinel-AI/
-|
 ├── data/
 │   └── cybersecurity/
 │       └── incident_response.md
-|
-├── logs/
-│   └── sample_auth.jsonl
-|
-├── src/
-│   ├── api.py
-│   ├── document_ingestion.py
-│   ├── security_analyzer.py
-│   ├── rag_search.py
-│   ├── rag_llm.py
-│   ├── output_security.py
-│   ├── prompt_injection_test.py
-│   ├── mcp_server.py
-│   └── mcp_client_test.py
-|
-├── tests/
-│   ├── test_api.py
-│   ├── test_security_analyzer.py
-│   ├── test_prompt_injection.py
-│   ├── test_mcp_security.py
-│   ├── test_output_security.py
-│   ├── test_rag_security.py
-│   └── test_retrieval_gate.py
-|
+├── docs/
+│   └── investigations/
+│       └── *.json
 ├── frontend/
 │   ├── public/
 │   ├── src/
@@ -215,9 +220,33 @@ Sentinel-AI/
 │   ├── package.json
 │   ├── package-lock.json
 │   └── vite.config.js
-|
-├── requirements.txt
+├── logs/
+│   └── sample_auth.jsonl
+├── src/
+│   ├── api.py
+│   ├── document_ingestion.py
+│   ├── investigation_manager.py
+│   ├── mcp_client_test.py
+│   ├── mcp_server.py
+│   ├── output_security.py
+│   ├── prompt_injection_test.py
+│   ├── rag_llm.py
+│   ├── rag_search.py
+│   ├── security_analyzer.py
+│   └── threat_intelligence.py
+├── tests/
+│   ├── test_api.py
+│   ├── test_investigation_manager.py
+│   ├── test_mcp_security.py
+│   ├── test_output_security.py
+│   ├── test_prompt_injection.py
+│   ├── test_rag_security.py
+│   ├── test_retrieval_gate.py
+│   ├── test_security_analyzer.py
+│   └── test_threat_intelligence.py
+├── .env.example
 ├── .gitignore
+├── requirements.txt
 └── README.md
 ```
 
@@ -240,35 +269,58 @@ git clone https://github.com/joshivivek726-lgtm/Sentinel-AI.git
 cd Sentinel-AI
 ```
 
-### 2. Create and activate a Python virtual environment
+### 2. Configure environment variables
+
+Create your local environment file:
+
+```bash
+cp .env.example .env
+```
+
+Add your AbuseIPDB API key to your local `.env` file:
+
+```env
+ABUSEIPDB_API_KEY=your_actual_api_key
+```
+
+Get an API key from https://www.abuseipdb.com/.
+
+Never commit your real API key to GitHub. Keep `.env` private.
+
+### 3. Create and activate a Python virtual environment
 
 ```bash
 python3 -m venv venv
-
 source venv/bin/activate
 ```
 
-### 3. Install Python dependencies
+### 4. Install Python dependencies
 
 ```bash
 python -m pip install -r requirements.txt
 ```
 
-### 4. Install and start Ollama
+### 5. Install frontend dependencies
 
-Download Ollama from:
+```bash
+cd frontend
+npm install
+cd ..
+```
 
-https://ollama.com/
+### 6. Install and start Ollama
 
-Download the configured model:
+Download Ollama from https://ollama.com/.
+
+Pull the configured model:
 
 ```bash
 ollama pull qwen3:1.7b
 ```
 
-Ensure the Ollama service is running before using the AI assistant.
+Ensure Ollama is running before using the AI assistant.
 
-### 5. Ingest cybersecurity documents
+### 7. Ingest cybersecurity documents
 
 From the project root:
 
@@ -276,7 +328,7 @@ From the project root:
 python -m src.document_ingestion
 ```
 
-This processes the cybersecurity Markdown documents and stores their chunks in the local ChromaDB collection.
+This processes cybersecurity Markdown documents and stores chunks in the local ChromaDB collection.
 
 ## Running Sentinel AI
 
@@ -367,7 +419,7 @@ python -m pytest -v
 
 ### Verified Test Results
 
-**25 tests passed.**
+**67 tests passed.**
 
 The React production build was also successfully verified using:
 
@@ -399,16 +451,24 @@ The project should not be used as a production security monitoring platform with
 
 - Cybersecurity document ingestion.
 - ChromaDB-based RAG retrieval.
-- Local LLM integration using Ollama.
+- Local LLM integration using Ollama and Qwen3 1.7B.
 - Retrieval relevance filtering.
-- Authentication-log security analysis.
+- Authentication-log analysis and risk classification.
+- Multi-factor authentication event analysis.
 - MCP server and client integration.
+- Read-only MCP security tools.
 - Prompt-injection security testing.
 - Sensitive-data output screening.
-- FastAPI backend and API testing.
+- FastAPI backend and REST API.
 - React cybersecurity dashboard.
 - AI Assistant frontend integration.
-- Automated test suite with 25 passing tests.
+- Investigation creation and status management.
+- Analyst notes and investigation history.
+- Evidence SHA-256 integrity verification.
+- AbuseIPDB threat intelligence integration.
+- Mock threat intelligence for testing.
+- Security Testing Center.
+- Automated Python test suite with 67 passing tests.
 
 **Potential Future Improvements**
 
