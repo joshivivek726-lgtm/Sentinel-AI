@@ -155,6 +155,33 @@ The current implementation uses exact-string matching and is not a comprehensive
 - Source information displayed with generated answers.
 - Backend availability monitoring.
 
+### 6. Investigation Management
+
+- Creates and retrieves structured security investigation records.
+- Tracks investigation status, including OPEN and IN_PROGRESS.
+- Supports analyst notes and investigation history.
+- Stores evidence filenames and SHA-256 hashes.
+- Verifies evidence integrity against stored hash information.
+- Preserves investigation evidence and threat intelligence during updates.
+
+### 7. Threat Intelligence Integration
+
+- Integrates with the AbuseIPDB threat intelligence provider.
+- Validates IP addresses before external lookups.
+- Blocks private, loopback, and documentation IP addresses from live lookups.
+- Classifies threat intelligence findings into HIGH, MEDIUM, and LOW risk levels.
+- Handles missing API keys, request timeouts, HTTP errors, and invalid responses.
+- Supports mock threat intelligence for safe testing without external API calls.
+
+### 8. Security Testing Center
+
+- Displays authentication security findings.
+- Highlights suspicious failed-login activity.
+- Presents multi-factor authentication (MFA) analysis.
+- Displays data-quality validation results.
+- Supports manual refresh and automatic security-data updates.
+- Provides a centralized dashboard for reviewing security metrics.
+
 ## Technology Stack
 
 | Category | Technologies |
