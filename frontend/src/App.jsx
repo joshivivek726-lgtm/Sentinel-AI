@@ -6,6 +6,8 @@ import './App.css'
 const API_URL = 'http://127.0.0.1:8001'
 
 function App() {
+  const [activeSection, setActiveSection] = useState('overview')
+
   const [securityData, setSecurityData] = useState(null)
   const [loading, setLoading] = useState(true)
   const [investigations, setInvestigations] = useState([])
@@ -299,22 +301,28 @@ async function handleUpdateInvestigation() {
         <div className="nav-label">WORKSPACE</div>
 
         <nav className="navigation">
-          <a className="nav-item active" href="#overview">
+          <a className={`nav-item ${activeSection === 'overview' ? 'active' : ''}`} href="#overview" onClick={() => setActiveSection("overview")}>
             <span>◈</span> Overview
           </a>
-          <a className="nav-item" href="#logs">
-            <span>▤</span> Log Analyzer
-          </a>
-          <a className="nav-item" href="#assistant">
+          <a className={`nav-item ${activeSection === 'assistant' ? 'active' : ''}`} href="#assistant" onClick={() => setActiveSection("assistant")}>
             <span>✧</span> AI Assistant
           </a>
-          <a className="nav-item" href="#knowledge">
-            <span>◫</span> Knowledge Base
+          <a className={`nav-item ${activeSection === 'investigations' ? 'active' : ''}`} href="#investigations" onClick={() => setActiveSection("investigations")}>
+            <span>◫</span> Security Investigations
           </a>
-          <a className="nav-item" href="#testing">
-            <span>⌘</span> Security Testing
+          <a className={`nav-item ${activeSection === 'testing' ? 'active' : ''}`} href="#testing" onClick={() => setActiveSection("testing")}>
+            <span>⌘</span> Security Testing Center
           </a>
-        </nav>
+
+          <a className={`nav-item ${activeSection === 'activity' ? 'active' : ''}`} href="#activity" onClick={() => setActiveSection("activity")}>
+            <span>◷</span> Recent Security Activity
+          </a>
+
+          <a className={`nav-item ${activeSection === 'services' ? 'active' : ''}`} href="#services" onClick={() => setActiveSection("services")}>
+            <span>⚙</span> Platform Services
+          </a>
+
+</nav>
 
         <div className="sidebar-bottom">
           <div className="system-status">
@@ -929,7 +937,7 @@ async function handleUpdateInvestigation() {
         </section>
 
         <section className="content-grid">
-          <article className="panel activity-panel">
+          <article className="panel activity-panel" id="activity">
             <div className="panel-heading">
               <div>
                 <h2>Recent Security Activity</h2>
@@ -978,7 +986,7 @@ async function handleUpdateInvestigation() {
             </div>
           </article>
 
-          <article className="panel system-panel">
+          <article className="panel system-panel" id="services">
             <div className="panel-heading">
               <div>
                 <h2>Platform Services</h2>
